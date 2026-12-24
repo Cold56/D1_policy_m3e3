@@ -1,0 +1,305 @@
+{
+  "schema": "d1-sm-native-5d-m3e-cfg-v1",
+  "baseline_id": "DynaMimic-D1 COMFix+WM-V1",
+  "parent_baseline_id": "DynaMimic-D1 Vanilla-COMFix",
+  "parent_config_sha256": "45c552b32bbb20df730f3921093377af3be9e842f1382587a220500fba2fb47e",
+  "stage": "M3E3_DYNAMIMIC_COMFIX_WMV1_1800",
+  "description": "M3E-3 single-variable ablation on top of frozen DynaMimic-D1 Vanilla-COMFix: wm.wmv1_add_vb_wb_loss=true (direct v_b/w_b additive supervision over /44.0, 0% dilution). All physics, COMFix, contact loss, residual mechanism, rewards, curriculum, commands, and actuators unchanged.",
+  "pure_policy_flags": {
+    "init_mode": "random_scratch",
+    "init_checkpoint": null,
+    "teacher_checkpoint": null,
+    "legacy_wm_checkpoint": null,
+    "enable_wheel_lock_fsm": false,
+    "enable_fz_load_head": false,
+    "enable_ctrl_state": false,
+    "enable_dist_state": false,
+    "enable_a_w_eff_inversion": false,
+    "enable_neural_ode": false,
+    "enable_physics_residual": false,
+    "enable_hybrid_dynamics": false,
+    "d_vio_in_training": false,
+    "m4_innovations_enabled": false
+  },
+  "interface": {
+    "actor_proprio_dim": 54,
+    "cmd_dim": 5,
+    "total_actor_input_dim": 59,
+    "action_dim": 16,
+    "history_length": 1,
+    "actual_height_in_actor": false,
+    "privileged_fz_in_actor": false,
+    "wm_latent_in_actor": false,
+    "ctrl_summary_10_in_actor": false,
+    "enable_wheel_lock_fsm": false,
+    "physx_obs59_scales": {
+      "ang_vel": 0.25,
+      "joint_vel": 0.05,
+      "vel_cmd": [
+        2.0,
+        2.0,
+        0.25
+      ]
+    },
+    "notes": "Identical 54D proprio + 5D cmd -> 16D action deploy interface."
+  },
+  "time_scales": {
+    "sim_dt_s": 0.005,
+    "physics_hz": 200,
+    "decimation": 4,
+    "step_dt_s": 0.02,
+    "control_hz": 50,
+    "substep_coeff": 0.625
+  },
+  "precision": {
+    "amp_dtype": "float32",
+    "master_weight_dtype": "float32",
+    "reward_and_loss_dtype": "float32",
+    "g_grad_1_cpu_mode": "simulated_ieee_bf16_rounding_on_cpu_fp32_ste",
+    "cuda_tensorcore_bf16_status": "VERIFIED_IN_M3B_STAGE2B",
+    "fallback_amp_dtype": "float32",
+    "actor_amp_dtype": "float32",
+    "physics_solve_dtype": "float32",
+    "notes": "Lagrangian M(q) Cholesky solve strictly FP32 (spd_solve forbids reduced precision)."
+  },
+  "normalization": {
+    "class": "SafeCudaGraphNormalization",
+    "min_std_floor": 0.05,
+    "frozen_zero_dims_proprio_54": [
+      9,
+      13,
+      17,
+      21
+    ],
+    "in_place_buffer_updates_only": true,
+    "reject_nonfinite": true
+  },
+  "model": {
+    "dynamics_hidden_dims": [
+      1024,
+      1024,
+      1024
+    ],
+    "actor_hidden_dims": [
+      2048,
+      1024,
+      512,
+      256
+    ],
+    "critic_hidden_dims": [
+      256,
+      128
+    ],
+    "latent_dim": 32,
+    "latent_bc_weight": 0.0,
+    "slot_mix": {
+      "velocity": 1.0
+    }
+  },
+  "commands": {
+    "lin_vel_x": [
+      -0.4,
+      0.4
+    ],
+    "lin_vel_y": [
+      -0.3,
+      0.3
+    ],
+    "lin_vel_y_supercritical_min": 0.12,
+    "ang_vel_z": [
+      -0.45,
+      0.45
+    ],
+    "target_height": [
+      0.28,
+      0.45
+    ],
+    "target_pitch": [
+      -0.21,
+      0.21
+    ],
+    "height_reference_m": 0.35,
+    "height_slew_rate_m_s": 0.04,
+    "pitch_slew_rate_rad_s": 0.16,
+    "resampling_time_range_s": [
+      4.0,
+      7.0
+    ],
+    "pitch_gate_rule": "p_exec = p_raw * clip((h_cmd - 0.30) / 0.10, 0, 1) applied EXACTLY ONCE",
+    "family_shares": {
+      "standing": 0.15,
+      "single_vx": 0.15,
+      "single_vy_bidir": 0.25,
+      "single_wz": 0.15,
+      "height_pitch": 0.1,
+      "stop_go_reversal": 0.15,
+      "coupled_5d": 0.05
+    }
+  },
+  "rewards": {
+    "weights": {
+      "track_lin_vel_x": 1.5,
+      "track_lin_vel_y": 2.8,
+      "track_ang_vel": 1.5,
+      "track_height": 2.5,
+      "track_pitch": 1.5,
+      "orientation_target": -1.0,
+      "lin_vel_z": -1.5,
+      "ang_vel_xy": -0.05,
+      "action_rate": -0.025,
+      "dof_pos_limits": -10.0,
+      "stand_still_vel": -1.5,
+      "posture_lr_symmetry": -0.3,
+      "posture_wheel_tilt": -1.5,
+      "joint_torques_l2": -2e-05,
+      "joint_power": -0.0001,
+      "alive_upright": 2.5,
+      "foot_stance_x": -0.6,
+      "foot_stance_y": -0.8,
+      "foot_excess_lift": -0.6,
+      "stop_foot_settle": -0.6,
+      "wheel_kinematic_consistency": -0.35,
+      "wheel_lat_scrub_proxy": -0.25,
+      "wheel_action_saturation": -0.25,
+      "stand_still_wheel_vel": -0.45,
+      "leg_vel_l2": -0.0005,
+      "foot_touchdown_vel": 0.0,
+      "zero_cmd_axis_drift": 0.0
+    },
+    "lin_vel_x_sigma_sq": 0.16,
+    "lin_vel_y_sigma_sq": 0.12,
+    "ang_vel_sigma_sq": 0.0625,
+    "height_sigma_wide": 0.08,
+    "height_sigma_tight": 0.025,
+    "pitch_sigma": 0.05,
+    "pitch_sigma_wide": 0.18,
+    "pitch_wide_share": 0.4,
+    "sym_gate_vy_scale": 0.04,
+    "sym_gate_wz_scale": 0.08,
+    "sym_deadband_rad": 0.025,
+    "tilt_deadband_still_deg": 1.5,
+    "tilt_deadband_active_deg": 10.0,
+    "tilt_deadband_vy_low_deg": 5.0,
+    "tilt_norm_deg": 6.0,
+    "tilt_norm_vy_low_deg": 10.0,
+    "tilt_norm_active_deg": 15.0,
+    "wheel_tilt_clearance_gated": true,
+    "still_use_huber": true,
+    "still_vel_delta_m_s": 0.025,
+    "still_vel_scale_m_s": 0.15,
+    "still_wheel_delta_m_s": 0.03,
+    "still_wheel_scale_m_s": 0.2,
+    "command_already_gated": true,
+    "use_bounded_b1_penalties": true,
+    "foot_x_ref_h": [
+      0.19,
+      0.19,
+      -0.185,
+      -0.185
+    ],
+    "foot_y_ref_h": [
+      0.2203,
+      -0.2203,
+      0.2203,
+      -0.2203
+    ],
+    "foot_x_db_still_m": 0.03,
+    "foot_x_db_active_m": 0.06,
+    "foot_x_norm_m": 0.1,
+    "foot_y_db_still_m": 0.01,
+    "foot_y_db_active_m": 0.1,
+    "foot_y_norm_m": 0.08,
+    "foot_excess_lift_cap_m": 0.065,
+    "foot_excess_lift_norm_m": 0.05,
+    "stop_foot_settle_db_m": 0.008,
+    "stop_foot_settle_norm_m": 0.02,
+    "wheel_kin_margin_m_s": 0.12,
+    "wheel_kin_margin_active_m_s": 0.5,
+    "wheel_kin_vy_release": false,
+    "wheel_kin_vy_scale": 0.08,
+    "wheel_kin_norm_m_s": 0.3,
+    "wheel_action_sat_thresh": 4.0,
+    "lat_scrub_z_mid_m": 0.012,
+    "lat_scrub_z_temp_m": 0.004,
+    "lat_scrub_db_m_s": 0.04,
+    "lat_scrub_yaw_margin": 1.05,
+    "lat_scrub_norm_m_s": 0.2,
+    "lat_scrub_curriculum_start_iter": 500,
+    "lat_scrub_curriculum_end_iter": 1100
+  },
+  "env": {
+    "engine": "mjlab_1.6.0_mujoco_warp_4.0.1",
+    "num_envs": 1024,
+    "episode_length_s": 20.0,
+    "dr_level": 0,
+    "sim_ctx_dim": 4,
+    "startup_dr_notes": "Identical dr_level=0 as B2-WMV1."
+  },
+  "wm": {
+    "lr": 0.0002,
+    "num_batches": 2,
+    "batch_size": 1024,
+    "horizon": 8,
+    "backend": "phys_d1_dynamimic_vanilla",
+    "contact_weight": 1.0,
+    "res_weight": 0.001,
+    "res_scale": 5.0,
+    "model_substeps": 2,
+    "refresh_every": 4,
+    "factor_once": true,
+    "cached_spd_backward": true,
+    "use_bf16_reverse_linear": false,
+    "use_atomic_optimizer": true,
+    "phys_max_contact_force_bw": 0.0,
+    "torque_arm_wheel_m": [
+      0.11,
+      0.11,
+      0.02
+    ],
+    "wmv1_add_vb_wb_loss": true,
+    "nominal_error_root_lin_vel": 0.15,
+    "nominal_error_root_ang_vel": 0.25,
+    "com_offset_mode": "delta_from_nominal_base_ipos"
+  },
+  "policy": {
+    "lr": 0.0002,
+    "num_batches": 2,
+    "batch_size": 1024,
+    "horizon": 12,
+    "gamma": 0.99,
+    "lam": 0.95,
+    "survival_masking": true,
+    "beta2": 0.95,
+    "grad_clip_value": 0.1
+  },
+  "training": {
+    "seed_default": 101,
+    "max_iterations": 1800,
+    "warmup_steps": 16,
+    "buffer_size": 128,
+    "planned_train_env_steps": 1843200,
+    "reserved_eval_and_l3_env_steps": 206800
+  },
+  "termination_softness": 0.05,
+  "numerical_integrity": {
+    "enabled": true,
+    "max_abs_obs": 10000.0,
+    "max_abs_action": 50.0,
+    "fail_closed_on_nonfinite": true
+  },
+  "provenance": {
+    "m3c_v1_cfg_sha256": "32985171971575ab35c820eb314959db169272749465710e46ed49ef60253f6c",
+    "official_dynamimic_commit": "635a38501fbf0ee56e60ded9a1ee4f780cbbfa11",
+    "w0_mjcf_sha256": "5379e1276193f48f17adda251b2a49619ccb3d51c0b45d618c469f13aa2dc77a",
+    "gpu_authorized": false,
+    "notes": "M3E-3 CPU-only prep for DynaMimic-COMFix + WM-V1. ZERO GPU training authorized.",
+    "parent_vanilla_cfg_sha256": "7096ddac461d865c6bdbffd1151b6b52d986a9da42b01ffe1b0e8c4a924d2771",
+    "parent_historical_candidate": "D1-SUPERMIMIC-M3E2-DYNAMIMIC-VANILLA-U1800",
+    "parent_historical_candidate_status": "HISTORICAL_CANDIDATE_WITH_KNOWN_ADAPTATION_DEFECT_BUG_M3E2_COM_DOUBLECOUNT_NOT_FINAL_BASELINE",
+    "official_comfix_baseline_manifest": "evidence/d1_loco/sm_native_5d_m3e2d_f1/FROZEN_DYNAMIMIC_COMFIX_U1800_ASSETS.json",
+    "official_comfix_cfg_sha256": "45c552b32bbb20df730f3921093377af3be9e842f1382587a220500fba2fb47e",
+    "official_comfix_ckpt_sha256": "b88bb88958c30b45d2637a407f3f744f2db043a48d03ec85efc91e1e41fba01d",
+    "official_comfix_actor_sha256": "a00f2ed428448413ec37cca07306898061bced6d6df0929c8fce46ce1bd4f092",
+    "sole_scientific_variable": "wm.wmv1_add_vb_wb_loss: false -> true (additive v_b/w_b over /44.0, 0% dilution)"
+  }
+}

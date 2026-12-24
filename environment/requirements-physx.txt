@@ -1,0 +1,5 @@
+# Non-Isaac Python packages in the tested Isaac Lab 0.54.2 runtime (Python 3.11.16)
+# Isaac Sim 5.1.0 and Isaac Lab 0.54.2 are installed separately via NVIDIA's distribution.
+torch==2.7.0
+numpy==1.26.4
+gymnasium==1.2.1

@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "d1-policy-m3e3"
+version = "1.0.0"
+description = "Standalone pure-BASE deployment package for DynaMimic-D1 COMFix+WM-V1 (M3E-3, u1800)"
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.11"
+authors = [{name = "D1 Policy M3E-3 contributors"}]
+dependencies = [
+  "torch>=2.7.0",
+  "numpy>=1.26.0",
+]
+
+[project.urls]
+Repository = "https://github.com/Cold56/D1_policy_m3e3"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

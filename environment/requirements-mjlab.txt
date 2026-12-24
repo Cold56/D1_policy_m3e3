@@ -1,0 +1,11 @@
+# Direct runtime packages in the tested mjlab environment (Python 3.13.15)
+# mjlab source: https://github.com/HybridRobotics/mjlab_research commit 379c55e88b1dec73f93943e524a879b2ebbf45c5 (Apache-2.0)
+torch==2.14.1
+numpy==2.5.4
+mujoco-core==4.0.1
+mujoco-warp==4.0.1
+warp-lang==1.20.0
+glfw==2.11.0
+tensordict==0.15.6
+rsl-rl-lib==5.5.2
+mjlab @ git+https://github.com/HybridRobotics/mjlab_research.git@379c55e88b1dec73f93943e524a879b2ebbf45c5

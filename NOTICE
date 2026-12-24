@@ -1,0 +1,27 @@
+D1 Policy M3E-3 — DynaMimic-D1 COMFix+WM-V1 standalone deployment package
+Copyright (c) 2026 D1 Policy M3E-3 contributors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+First-party content: inference code, configuration validation, interactive
+command/telemetry utilities, packaging scripts, tests, documentation, the
+frozen policy weights (assets/policy/actor_deploy_weights.pt), and the D1 W0
+deployment robot model assets (MJCF, USD layers, URDF, meshes) included in
+assets/robot/.
+
+Methodology and architecture reference:
+DynaMimic: A Physics-Informed World Model for Humanoid Motion Tracking
+(arXiv:2611.32944v2), upstream repository https://github.com/AgibotTech/Dynamimic
+commit 635a38501fbf0ee56e60ded9a1ee4f780cbbfa11, Apache-2.0.
+The upstream LICENSE text is retained in licenses/Dynamimic-LICENSE-Apache-2.0.txt.
+
+External runtime dependencies (not vendored):
+- mjlab / mjlab_research 1.6.0, Apache-2.0
+- MuJoCo / MuJoCo Warp 4.0.1, Apache-2.0
+- PyTorch, BSD-3-Clause-style license
+- NVIDIA Isaac Sim 5.1.0 / Isaac Lab 0.54.2, NVIDIA license terms; a copy of
+  the Isaac Lab BSD-3-Clause license is retained in
+  licenses/IsaacLab-LICENSE-BSD-3-Clause.txt for adapter-pattern attribution.
+- D1 robot model assets were derived from the DDT Lab project's D1 robot
+  description snapshot; provenance and license details are recorded in
+  THIRD_PARTY_NOTICES.md and PROVENANCE.md.
