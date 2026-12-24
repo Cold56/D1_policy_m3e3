@@ -1,12 +1,15 @@
 # D1 Policy M3E-3 — DynaMimic-D1 COMFix+WM-V1
 
-独立最小化的 **纯 BASE** 部署仓库，发布冻结的 D1 轮足四足策略
-**`DynaMimic-D1 COMFix+WM-V1`**（`M3E-3`，`random_scratch`，`seed=101`，`u1800`）。
+独立 **纯 BASE** 部署仓库（v1.0.0 部署面），并附带可选独立训练/评测复现闭包（v1.1.0 候选，尚未发布），
+对应冻结的 D1 轮足四足策略 **`DynaMimic-D1 COMFix+WM-V1`**（`M3E-3`，`random_scratch`，`seed=101`，
+`u1800`）。
 
 - **策略接口**：59D Actor 观测（54D 本体感知 + 5D 命令）→ 16D 动作，history length = 1。
 - **控制频率**：物理 200 Hz（`sim_dt = 0.005 s`），decimation = 4，策略 **50 Hz**。
-- **运行模式**：仅纯 BASE。仓库不包含附加稳态保持、外环、锁轮控制器、训练框架、可微世界模型、
-  Critic、优化器或 ReplayBuffer；推理不依赖原科研仓库、本机绝对路径或训练期世界模型。
+- **运行模式**：仅纯 BASE。部署/推理面（`src/`、`assets/`、运行时脚本）不包含附加稳态保持、外环、
+  锁轮控制器、训练框架、可微世界模型、Critic、优化器或 ReplayBuffer；推理不依赖原科研仓库、本机
+  绝对路径或训练期世界模型。可选完整训练与同口径评测闭包位于 `training/`（见
+  [TRAINING.zh-CN.md](TRAINING.zh-CN.md)）。
 - **运行依赖**：策略推理只需 PyTorch + NumPy；交互仿真需要 `mjlab` 或 `Isaac Lab / PhysX` 环境。
 
 > **状态与安全边界**：本策略仅为**仿真科研候选**，未通过实机资格认证；`320 N` 接触力门禁**未全面通过**；
@@ -29,7 +32,8 @@
 │   ├── mjlab_player.py  # mjlab（MuJoCo Warp）交互入口 / CPU 预检
 │   ├── physx_env.py     # 最小 Isaac Lab / PhysX 环境配置（仅在 App 启动后导入）
 │   └── physx_player.py  # Isaac Lab / PhysX 交互入口 / CPU 预检
-├── tests/               # CPU 一致性/金标准测试 + 发布完整性/凭证/路径检查
+├── training/            # 可选独立训练 + E1/E2/E3 复现闭包（未发布候选）
+├── tests/               # CPU 一致性/金标准测试 + 发布完整性/凭证/路径检查 + 训练 CPU 回归
 ├── environment/         # 锁定依赖配置与说明
 ├── scripts/             # run_mjlab.sh、run_physx.sh、verify_cpu.sh、install_cpu_env.sh
 ├── licenses/            # DynaMimic Apache-2.0 与 Isaac Lab BSD-3-Clause 许可文本
@@ -132,6 +136,17 @@ PYTHON_BIN=/path/to/isaaclab-env/bin/python bash scripts/run_physx.sh [--usd-mod
 仓库仅包含 22.9 MB 部署 Actor，**不包含**完整训练检查点、世界模型权重、Critic、优化器、
 ReplayBuffer 或历史策略。
 
+## 训练与评测复现（可选，v1.1.0 候选）
+
+`training/` 目录包含 `DynaMimic-D1 COMFix+WM-V1` 的独立训练与同口径评测复现闭包：官方 DynaMimic
+固定 commit 物理子集及许可证、D1 16-DoF 动力学/COMFix/WM-V1、完整奖励/课程（含 `iter 500→1100`
+侧向刮擦线性爬坡）、Actor/Critic/WM 联合训练、CUDA Graph 工程修复、checkpoint/恢复、依赖锁定与
+E1/E2/E3 评测入口。详见 [TRAINING.zh-CN.md](TRAINING.zh-CN.md)（中文）/
+[TRAINING.md](TRAINING.md)（English）以及 `training/reference_metrics.json`。
+
+> **状态：** v1.1.0 为**尚未正式发布的构建候选**。CPU 预检、CPU mock 回归与评测预检已通过；
+> 全新完整 GPU 重训与全新 GPU 评测为 **NOT_RUN**，需另行授权。CPU 预检/mock 通过不等于 GPU 复现成功。
+
 ## 来源与贡献说明
 
 本仓库发布 D1 科研主线 `M3E-3` 冻结 Actor：
@@ -139,7 +154,8 @@ ReplayBuffer 或历史策略。
 - **原始方法与上游代码**：*DynaMimic: A Physics-Informed World Model for Humanoid Motion Tracking*
   （Xing 等，arXiv:2611.32944v2），官方仓库 <https://github.com/AgibotTech/Dynamimic>
   commit `635a38501fbf0ee56e60ded9a1ee4f780cbbfa11`（2026-12-15），**Apache-2.0**；
-  上游许可文本保存在 `licenses/Dynamimic-LICENSE-Apache-2.0.txt`。本仓库未打包上游源码或预训练权重。
+  上游许可文本保存在 `licenses/Dynamimic-LICENSE-Apache-2.0.txt`。部署面未打包上游源码或预训练权重；
+  可选 `training/` 闭包仅逐字引入上述 7 个底层物理文件（哈希与许可见 `training/PROVENANCE.md`）。
 - **COMFix + WM-V1 适配贡献**：D1 16-DoF 轮足四足任务/物理/执行器接口适配；`COMFix` 修复名义质心
   重复计入缺陷；`WM-V1` 增加载体坐标系线速度/角速度直接监督（`wmv1_add_vb_wb_loss: false → true`，
   1/44 权重、零稀释基础损失）。候选从随机初始化 `random_scratch`、`seed=101`、1800 次更新训练，

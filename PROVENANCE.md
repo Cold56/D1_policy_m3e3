@@ -96,6 +96,22 @@ patterns are BSD-3-Clause; mjlab/MuJoCo/PyTorch and NVIDIA Isaac Sim/Lab are ext
 dependencies and are not vendored. No Unitree SDK, vendor binaries, credentials, tokens, or personal
 data are included.
 
+## Standalone training reproduction closure (v1.1.0 candidate, unreleased)
+
+The optional `training/` directory adds a portable training + same-protocol evaluation closure for
+this exact frozen target (`random_scratch`, seed 101, 1800 iters, config SHA-256 `05e98a2c…`):
+verbatim official DynaMimic physics subset (`AgibotTech/Dynamimic` commit `635a3850…`, Apache-2.0),
+D1 16-DoF dynamics port, COMFix, WM-V1, full rewards/curriculum, Actor/Critic/WM joint learners,
+dual CUDA Graph fixes, checkpoint/resume, standalone E1/E2/E3 evaluation entries, bilingual
+`TRAINING.md`/`TRAINING.zh-CN.md`, dependency locks (`environment/requirements-train*.txt`), and
+public reference metrics (`training/reference_metrics.json`). Detailed file hashes and every
+path/entry/private-governance adaptation are documented in `training/PROVENANCE.md` and
+`training/THIRD_PARTY_NOTICES.md`. The deployment runtime (`src/d1_policy_m3e3/`, `assets/`, runtime
+scripts) and frozen weights/config remain unchanged. Construction-round verification: CPU preflight,
+CPU mock regression, evaluation preflights, static hygiene and manifest checks passed; full GPU
+retrain, CUDA Graph capture and fresh GPU evaluation are `NOT_RUN` (0 GPU / 0 training / 0 new
+simulation); v1.1.0 is not published.
+
 ## Packaging verification record
 
 Performed during this release build (0 GPU, 0 training, 0 new simulator runs):

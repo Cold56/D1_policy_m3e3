@@ -1,0 +1,265 @@
+{
+  "schema": "d1-m3e3-comfix-wmv1-contract-v1",
+  "work_package": "D1-SUPERMIMIC-M3E-3",
+  "experiment_id": "M3E3_DYNAMIMIC_D1_COMFIX_WMV1_1800",
+  "candidate_name": "DynaMimic-D1 COMFix+WM-V1",
+  "stage": "M3E3_DYNAMIMIC_COMFIX_WMV1_1800",
+  "status": "M3E3_COMPLETE_RELOCKED_HOLD",
+  "amendment": "M3E3_BOUNDED_RESUME_U400_TO_U1800_ZERO_EXTRA_WALL_EVAL",
+  "parent_contract_sha256": "d5935fd6e7491a86b6ff00229ba16820c826962a4a9f3c8100a308ae15a9b0a6",
+  "gpu_authorized": false,
+  "training_authorized": false,
+  "hardware_authorized": false,
+  "m4_authorized": false,
+  "m3e1_series_prior_consumption": {
+    "gpu_launches": 0,
+    "script_outer_wall_s": 0.0,
+    "env_steps_total": 0,
+    "physics_substeps_total": 0,
+    "wm_updates": 0,
+    "actor_updates": 0,
+    "critic_mb_steps": 0,
+    "compat_note": "Required key read by frozen run_m3e2_train.py:401; M3E-3 uses an isolated campaign ledger (m3e3_unified_ledger.json) with zero carry-over from archived runs."
+  },
+  "approval_required_from": [
+    "User",
+    "Supervisor"
+  ],
+  "entrypoint": "scripts/d1_loco/sm_native_5d_m3e/run_m3e3_comfix_wmv1_graph_launch.py",
+  "entrypoints": {
+    "train_graph": "scripts/d1_loco/sm_native_5d_m3e/run_m3e3_comfix_wmv1_graph_launch.py",
+    "eval_builtin_diag": "scripts/d1_loco/sm_native_5d_m3e/run_m3e3_comfix_wmv1_builtin_diag.py",
+    "eval_mjlab_holds_62s": "scripts/d1_loco/sm_native_5d_m3e/run_m3e3_comfix_wmv1_mjlab_holds.py",
+    "eval_physx_26sc_and_holds_62s": "scripts/d1_loco/sm_native_5d_m3e/run_m3e3_comfix_wmv1_physx_eval.py",
+    "unified_ledger_module": "scripts/d1_loco/sm_native_5d_m3e/m3e3_ledger.py",
+    "unified_ledger_default_path": "evidence/d1_loco/sm_native_5d_m3e3_comfix_wmv1/m3e3_unified_ledger.json"
+  },
+  "wraps_verbatim": [
+    "scripts/d1_loco/sm_native_5d_m3e/run_m3e2d_comfix_graph_launch.py",
+    "scripts/d1_loco/sm_native_5d_m3e/run_m3e2_graph_launch.py",
+    "scripts/d1_loco/sm_native_5d_m3e/run_m3e2_graph.py",
+    "scripts/d1_loco/sm_native_5d_m3e/run_m3e2_train.py"
+  ],
+  "production_dynamics_class": "GraphDynamicsCOMFix",
+  "config_file": "configs/d1_loco/sm_native_5d_m3e/m3e3_dynamimic_comfix_wmv1_cfg.json",
+  "config_file_sha256": "05e98a2c3801ba9aedc5f17ff58ce3dce1ddeffb641cef7cf5c5fc34703dce9d",
+  "parent_comfix_config_sha256": "45c552b32bbb20df730f3921093377af3be9e842f1382587a220500fba2fb47e",
+  "baseline_manifests": {
+    "official_dynamimic_comfix_u1800": {
+      "manifest": "evidence/d1_loco/sm_native_5d_m3e2d_f1/FROZEN_DYNAMIMIC_COMFIX_U1800_ASSETS.json",
+      "role": "OFFICIAL_DYNAMIMIC_D1_COMPETING_BASELINE"
+    },
+    "m3c_v1_u1800": {
+      "manifest": "evidence/d1_loco/sm_native_5d_m3c_v1_physx/FROZEN_M3C_V1_ASSETS.json",
+      "role": "MAINLINE_WMV1_BASELINE"
+    },
+    "m3d_dvio": {
+      "manifest": "evidence/d1_loco/sm_native_5d_m3d_eval/FROZEN_M3D_DVIO_ASSETS.json",
+      "role": "STATIONKEEPING_REFERENCE_ONLY_EXCLUDED_FROM_BASE_POLICY"
+    },
+    "historical_vanilla_u1800": {
+      "manifest": "evidence/d1_loco/sm_native_5d_m3e2b_validation/FROZEN_DYNAMIMIC_VANILLA_U1800_ASSETS.json",
+      "role": "ERROR_CORRECTION_REFERENCE_ONLY_BUG_M3E2_COM_DOUBLECOUNT"
+    }
+  },
+  "single_scientific_variable": {
+    "id": "WM-V1-DIRECT-VB-WB",
+    "change": "wm.wmv1_add_vb_wb_loss: false -> true (additive v_b/w_b MSE over base_total_width=44.0, 0% dilution)",
+    "nominal_error_root_lin_vel": 0.15,
+    "nominal_error_root_ang_vel": 0.25,
+    "com_offset_mode_unchanged": "delta_from_nominal_base_ipos",
+    "contact_loss_unchanged": true,
+    "residual_mechanism_unchanged": true,
+    "reward_changes": false,
+    "curriculum_changes": false,
+    "command_changes": false,
+    "actuator_changes": false,
+    "m4_innovations_enabled": false,
+    "d_vio_in_training": false,
+    "phys_max_contact_force_bw": 0.0
+  },
+  "training_spec": {
+    "init_mode": "random_scratch",
+    "seed": 101,
+    "max_iterations": 1800,
+    "num_envs": 1024,
+    "control_hz": 50,
+    "physics_hz": 200,
+    "decimation": 4,
+    "cpu_thread_caps": {
+      "OMP_NUM_THREADS": 2,
+      "MKL_NUM_THREADS": 2,
+      "OPENBLAS_NUM_THREADS": 2,
+      "NUMEXPR_NUM_THREADS": 2,
+      "VECLIB_MAXIMUM_THREADS": 2,
+      "TORCHINDUCTOR_COMPILE_THREADS": 2,
+      "torch_num_threads": 2,
+      "torch_num_interop_threads": 1
+    },
+    "rolling_checkpoint_interval_iters": 50,
+    "keep_rolling_checkpoints": 2,
+    "key_milestone_checkpoints": [100, 450, 900, 1350, 1800],
+    "grace_exit_margin_s_min": 20.0,
+    "grace_exit_margin_s_default": 25.0,
+    "cold_start_required": true
+  },
+  "budget_separation_rule": "Training and Evaluation budgets are strictly separated and independently capped. ZERO cross-borrowing allowed. Padding and replicate envs are explicitly counted and billed. Watchdog v3 wall_s is authoritative and includes exit/cleanup overhead.",
+  "training_budget_caps": {
+    "planned_train_env_steps": 1843200,
+    "planned_train_padding_env_steps": 0,
+    "planned_train_physics_substeps": 7372800,
+    "max_train_gpu_launches": 3,
+    "nominal_train_gpu_launches": 1,
+    "max_train_outer_wall_s_per_launch": 750,
+    "max_train_outer_wall_s_total": 1050,
+    "max_train_auto_env_steps": 1960000,
+    "unallocated_train_resume_reserve_env_steps": 0,
+    "auto_consume_train_reserve": false,
+    "max_train_env_steps_hard_total": 1960000,
+    "max_train_physics_substeps_hard_total": 7840000,
+    "planned_wm_updates": 3570,
+    "max_wm_updates": 3800,
+    "planned_actor_updates": 3570,
+    "max_actor_updates": 3800,
+    "planned_critic_mb_steps": 71400,
+    "max_critic_mb_steps": 76000,
+    "vram_compute_max_mib": 6144,
+    "max_hardware_runs": 0,
+    "calibration_note": "Bounded resume amendment from ckpt_iter_000400.pt (449 iters conservatively billed on Launch #1); extra 3rd launch strictly for checkpoint recovery only. max_train_outer_wall_s_total=1050s and all eval caps UNCHANGED."
+  },
+  "evaluation_budget_caps": {
+    "training_updates_allowed": 0,
+    "max_eval_gpu_launches": 3,
+    "nominal_eval_gpu_launches": 3,
+    "max_eval_outer_wall_s_total": 360,
+    "max_eval_env_steps_total": 195000,
+    "max_eval_physics_substeps_total": 780000,
+    "planned_eval_active_env_steps": 176232,
+    "planned_eval_padding_and_replicate_env_steps": 11300,
+    "planned_eval_total_env_steps": 187532,
+    "planned_eval_total_physics_substeps": 750128,
+    "vram_compute_max_mib": 6144,
+    "max_hardware_runs": 0,
+    "calibration_note": "Exact F1 / M3C-v1 parity; F1 measured 161.14 s live eval wall (E1 33.1s + E2 20.2s + E3b 107.9s). 360 s cap gives generous margin incl. cleanup.",
+    "breakdown": {
+      "mjlab_builtin_post_train_diagnostics": {
+        "total_env_steps": 119232,
+        "padding_env_steps": 0,
+        "total_physics_substeps": 476928,
+        "includes": ["sensor_trust (19,200)", "L2 200Hz 16sc (48,000)", "L3 FD probe (35,904)", "L4 transfer probe (16,128)", "20 native/fixed-top videos"]
+      },
+      "mjlab_pure_policy_62s_holds": {
+        "num_holds": 5,
+        "holds": ["stand", "height_lo", "height_hi", "pitch_pos_10deg", "pitch_neg_10deg"],
+        "steps_per_hold": 3100,
+        "effective_window": "t=2.0s->62.0s (60.0s)",
+        "active_env_steps": 15500,
+        "padding_env_steps": 0,
+        "total_env_steps": 15500,
+        "total_physics_substeps": 62000
+      },
+      "physx_26sc_cross_engine_eval": {
+        "num_scenarios": 26,
+        "envs_per_scenario": 4,
+        "batch_num_envs": 8,
+        "num_batches": 14,
+        "steps_per_batch_per_env": 250,
+        "active_env_steps": 26000,
+        "padding_env_steps": 2000,
+        "total_env_steps": 28000,
+        "total_physics_substeps": 112000
+      },
+      "physx_pure_policy_62s_holds": {
+        "num_envs": 8,
+        "steps_per_env": 3100,
+        "effective_window": "t=2.0s->62.0s (60.0s)",
+        "primary_holds": 5,
+        "replicate_holds": 3,
+        "active_primary_env_steps": 15500,
+        "replicate_padding_env_steps": 9300,
+        "total_env_steps": 24800,
+        "total_physics_substeps": 99200
+      }
+    }
+  },
+  "combined_campaign_ceiling": {
+    "max_gpu_launches_combined": 6,
+    "nominal_gpu_launches_combined": 4,
+    "planned_env_steps_combined": 2030732,
+    "planned_physics_substeps_combined": 8122928,
+    "max_env_steps_combined": 2155000,
+    "max_physics_substeps_combined": 8620000,
+    "max_outer_wall_s_combined": 1410,
+    "note": "Combined ceiling = training_budget_caps (1,960,000) + evaluation_budget_caps (195,000); zero cross-borrowing. Total outer wall cap 1,410 s UNCHANGED."
+  },
+  "budget_caps": {
+    "max_gpu_launches": 3,
+    "max_outer_wall_s_per_launch": 750,
+    "max_outer_wall_s_total": 1050,
+    "max_env_steps_total": 2079232,
+    "max_auto_env_steps": 2079232,
+    "max_physics_substeps": 8316928,
+    "max_wm_updates": 3800,
+    "max_actor_updates": 3800,
+    "max_critic_mb_steps": 76000,
+    "vram_compute_max_mib": 6144,
+    "max_hardware_runs": 0,
+    "compat_note": "Top-level compatibility block read by frozen run_m3e2_train.py = training (1,960,000 auto) + built-in diagnostics (119,232, billed exclusively to evaluation_budget_caps)."
+  },
+  "env_step_budget_breakdown": {
+    "planned_train_env_steps": 1960000,
+    "reserved_eval_and_l3_env_steps": 119232,
+    "unallocated_engineering_reserve_env_steps": 0,
+    "auto_consume_unallocated_reserve": false,
+    "max_auto_env_steps": 2079232
+  },
+  "pre_long_training_gate": {
+    "warmup_update_iters": [16, 17, 18, 19],
+    "capture_and_first_replay_iter": 20,
+    "steady_replay_gate_iters": [21, 22],
+    "min_consecutive_steady_replays": 2,
+    "gate_exec_after_iter": 22,
+    "required_pass_before_iter": 22,
+    "long_training_start_iter": 23,
+    "on_fail": "Write pre_long_training_gate_failure.json, save emergency checkpoint, exit non-zero immediately."
+  },
+  "telemetry_policy": {
+    "train_200hz_mode": "sparse_milestones",
+    "train_200hz_milestones": [16, 450, 900, 1350, 1800],
+    "train_200hz_envs": 16,
+    "train_200hz_steps_per_milestone": 16,
+    "eval_200hz_mode": "full_timeseries"
+  },
+  "evaluation_criteria": {
+    "primary_comparison_arms": [
+      "M3C-v1 u1800 (mainline WM-V1 baseline)",
+      "DynaMimic-D1 Vanilla-COMFix u1800 (official DynaMimic-D1 competing baseline)",
+      "DynaMimic-D1 COMFix+WM-V1 u1800 (M3E-3)"
+    ],
+    "error_correction_reference_only": "Historical DynaMimic Vanilla u1800 (BUG-M3E2-COM-DOUBLECOUNT)",
+    "focus_metrics": {
+      "L3_gradients_H1_H4_H8_H12": "rg_cos, wheel4_cos, sj_cos across track_a, track_b1, track_b2 (especially whether H1 rg_cos recovers from 0.572 without sacrificing H4-H12).",
+      "dynamic_shock_320N": "Independent >320 N event rate per active motion s, peak Fz, mean/max impulse on BOTH mjlab 200Hz and PhysX 200Hz.",
+      "5D_tracking_physx_26sc": "Falls, nw_max, <=320N pass rate, height_rmse, lean_p95, vx_ss/vy_ss/wz_ss.",
+      "dual_engine_62s_holds": "All 5 holds (t=2->62s) on BOTH mjlab and PhysX. Survival (nw_max=0.0N) and station-keeping position precision (dxy60, dyaw60, EE_0.5m, specifically height_hi!) reported SEPARATELY.",
+      "independent_pitch_axis_residual": "res_base[4] My_pitch signed mean, std, RMS, P95 (never conflated with mixed Diag/res_base_rms) + Actor dTh/dCa(F-R) restoring gains.",
+      "L2_and_L4": "Multi-step WM rollout RMSE (H=1/4/8/12) and L4 perturbation transfer accuracy."
+    },
+    "hard_unchanged_gates": {
+      "heldout_112_status": "NOT_RUN_SEALED",
+      "fz_320n_gate_n": 320.0,
+      "chassis_qualification": "HOLD"
+    }
+  },
+  "thermal_contract": "Watchdog v3 (scripts/d1_loco/watchdog_loco.py): prelaunch CPU<72C x3, GPU<75C; poll 0.4s; CPU>=90C soft, >=95C 3s kill, >=100C instant; GPU>=83C kill; VRAM compute>=6144 MiB / free<1536 MiB kill; RAM<2.5 GiB kill",
+  "frozen_guards": {
+    "m3c_v1_frozen": true,
+    "d_vio_frozen_and_excluded": true,
+    "historical_dynamimic_u1800_frozen": true,
+    "official_dynamimic_comfix_u1800_frozen": true,
+    "heldout_112_status": "NOT_RUN_SEALED",
+    "fz_320n_gate_unchanged": true,
+    "m4_innovations_forbidden": true,
+    "phys_max_contact_force_bw_locked": 0.0
+  }
+}

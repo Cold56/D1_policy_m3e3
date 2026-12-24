@@ -1,0 +1,24 @@
+# Exact training / CPU-mock environment (Python 3.13.15, CUDA 13.0 wheels)
+# Used for the M3E-3 M3E-3 standalone training and E1/E2 evaluation paths.
+--extra-index-url https://download.pytorch.org/whl/cu130
+torch==2.14.1+cu130
+numpy==2.5.4
+mujoco-core==4.0.1
+mujoco-warp==4.0.1
+warp-lang==1.20.0+cu12
+tensordict==0.15.6
+scipy==1.18.1
+triton==3.8.0
+rsl-rl-lib==5.5.2
+glfw==2.11.0
+imageio==2.38.2
+imageio-ffmpeg==0.7.0
+pillow==13.0.0
+onnx==1.23.2
+onnxscript==0.7.2
+tensorboard==2.21.0
+tyro==1.0.17
+torchrunx==0.4.0
+setuptools==78.1.0
+# mjlab source pinned to the fork used by the recorded M3E-3 run (Apache-2.0)
+mjlab @ git+https://github.com/HybridRobotics/mjlab_research.git@379c55e88b1dec73f93943e524a879b2ebbf45c5

@@ -1,0 +1,639 @@
+{
+  "schema": "d1-m3e3-public-reference-metrics-v1",
+  "candidate_name": "DynaMimic-D1 COMFix+WM-V1",
+  "stage": "M3E3_DYNAMIMIC_COMFIX_WMV1_1800",
+  "init_mode": "random_scratch",
+  "seed": 101,
+  "iterations": 1800,
+  "config_sha256": "05e98a2c3801ba9aedc5f17ff58ce3dce1ddeffb641cef7cf5c5fc34703dce9d",
+  "contract_sha256_recorded": "016608c8d703f83225c3886e930ae3a9355d8f66e3fb2cb151f12d019d02d1e6",
+  "reference_checkpoint_sha256": "3acdcc7567eba6108fb913c219f85e8fc3fd66639f8c5d90d6e555c63b220487",
+  "reference_actor_deploy_sha256": "cf28b56adeb8a78330e4967d961ed61735c8f5d70209eab9778ecd95c8bac12a",
+  "source": "Recorded single-seed M3E-3 research run (seed 101); values copied from the M3E-3 unified report. Standalone GPU reproduction was NOT_RUN during the v1.1.0 construction round.",
+  "disclaimer": "Single seed (101); no statistical generality or multi-seed confidence interval is claimed. Reference run used the private research governance/ledger/watchdog setup; the standalone package removes governance-only gates while preserving training/evaluation math and protocol. GPU hardware and CUDA non-determinism may produce small numeric differences.",
+  "training_resources_reference": {
+    "planned_train_env_steps": 1843200,
+    "planned_train_physics_substeps": 7372800,
+    "planned_wm_updates": 3570,
+    "planned_actor_updates": 3570,
+    "planned_critic_mb_steps": 71400,
+    "recorded_train_env_steps": 1893376,
+    "recorded_wm_actor_updates": 3668,
+    "recorded_critic_mb_steps": 73360,
+    "recorded_train_watchdog_wall_s": 706.714,
+    "recorded_train_launches": "2 / 3 (launch1 0->400 thermally stopped at 244.303 s; launch1b resumed 400->1800 in 462.411 s)",
+    "recorded_train_vram_peak_mib": 2906,
+    "contract_vram_compute_max_mib": 6144,
+    "recorded_eval_env_steps": 187532,
+    "recorded_eval_watchdog_wall_s": 163.565,
+    "recorded_eval_vram_peak_mib": 2493,
+    "recorded_combined_wall_s": 870.279,
+    "recorded_hardware_runs": 0
+  },
+  "l2_closed_loop_self_rollout_rmse": {
+    "description": "E1 own closed-loop diagnostics; tuple = (v_b m/s, w_b rad/s, q_j rad, dq_j rad/s)",
+    "M3C-v1": {
+      "H1": [
+        0.02843,
+        0.04262,
+        0.004,
+        0.26682
+      ],
+      "H4": [
+        0.0298,
+        0.06663,
+        0.0112,
+        0.35703
+      ],
+      "H8": [
+        0.05464,
+        0.09253,
+        0.01281,
+        0.42909
+      ],
+      "H12": [
+        0.03735,
+        0.08593,
+        0.01875,
+        0.2974
+      ]
+    },
+    "COMFix": {
+      "H1": [
+        0.00344,
+        0.01259,
+        0.00381,
+        0.31337
+      ],
+      "H4": [
+        0.01021,
+        0.0249,
+        0.00726,
+        0.31972
+      ],
+      "H8": [
+        0.02672,
+        0.0442,
+        0.01368,
+        0.35263
+      ],
+      "H12": [
+        0.02416,
+        0.04489,
+        0.01414,
+        0.38816
+      ]
+    },
+    "M3E-3": {
+      "H1": [
+        0.00282,
+        0.01068,
+        0.00437,
+        0.31766
+      ],
+      "H4": [
+        0.01119,
+        0.02359,
+        0.0084,
+        0.35625
+      ],
+      "H8": [
+        0.01209,
+        0.04672,
+        0.01333,
+        0.38572
+      ],
+      "H12": [
+        0.01689,
+        0.0332,
+        0.01256,
+        0.34582
+      ]
+    }
+  },
+  "l3_fd_gradient_alignment_cos": {
+    "description": "E1 real-physics finite-difference probes; tuple = (rg_cos, wheel4_cos, sj_cos); all_valid",
+    "track_a_0.0500": {
+      "M3C-v1": {
+        "H1": [
+          0.5498,
+          -0.1486,
+          0.7934
+        ],
+        "H4": [
+          0.4624,
+          0.2122,
+          0.0957
+        ],
+        "H8": [
+          0.149,
+          0.2197,
+          0.154
+        ],
+        "H12": [
+          0.1437,
+          0.3074,
+          0.2298
+        ]
+      },
+      "COMFix": {
+        "H1": [
+          0.9143,
+          0.4432,
+          0.9984
+        ],
+        "H4": [
+          0.8851,
+          0.4894,
+          0.3579
+        ],
+        "H8": [
+          0.3737,
+          0.2616,
+          0.4085
+        ],
+        "H12": [
+          0.542,
+          0.4567,
+          0.364
+        ]
+      },
+      "M3E-3": {
+        "H1": [
+          0.8942,
+          0.1465,
+          0.9978
+        ],
+        "H4": [
+          0.8786,
+          -0.0518,
+          0.3363
+        ],
+        "H8": [
+          0.418,
+          0.1619,
+          0.4063
+        ],
+        "H12": [
+          0.6531,
+          0.2818,
+          0.4997
+        ]
+      }
+    },
+    "track_b1_0.0500": {
+      "M3C-v1": {
+        "H1": [
+          0.5196,
+          0.7754,
+          0.8103
+        ],
+        "H4": [
+          0.2568,
+          0.6064,
+          0.6396
+        ],
+        "H8": [
+          0.1127,
+          0.4831,
+          0.1788
+        ],
+        "H12": [
+          0.2758,
+          0.4199,
+          0.3626
+        ]
+      },
+      "COMFix": {
+        "H1": [
+          0.572,
+          0.1286,
+          0.9424
+        ],
+        "H4": [
+          0.8049,
+          0.3308,
+          0.9313
+        ],
+        "H8": [
+          0.845,
+          0.4182,
+          0.8033
+        ],
+        "H12": [
+          0.6795,
+          0.4473,
+          0.7725
+        ]
+      },
+      "M3E-3": {
+        "H1": [
+          0.7906,
+          0.7349,
+          0.9683
+        ],
+        "H4": [
+          0.8818,
+          0.6655,
+          0.8554
+        ],
+        "H8": [
+          0.8698,
+          0.6472,
+          0.4638
+        ],
+        "H12": [
+          0.6652,
+          0.6883,
+          0.6873
+        ]
+      }
+    },
+    "track_b2_0.0500": {
+      "COMFix": {
+        "H1": [
+          0.5721,
+          0.1287,
+          0.9424
+        ],
+        "H4": [
+          0.72,
+          0.3749,
+          0.7614
+        ],
+        "H8": [
+          0.6815,
+          0.438,
+          0.5194
+        ],
+        "H12": [
+          0.6893,
+          0.3162,
+          0.3972
+        ]
+      },
+      "M3E-3": {
+        "H1": [
+          0.7906,
+          0.7348,
+          0.9683
+        ],
+        "H4": [
+          0.8498,
+          0.5258,
+          0.7274
+        ],
+        "H8": [
+          0.8009,
+          0.2785,
+          0.0745
+        ],
+        "H12": [
+          0.4529,
+          0.035,
+          0.1976
+        ]
+      }
+    },
+    "track_b1_0.0050": {
+      "COMFix": {
+        "H1": [
+          0.9673,
+          0.9248,
+          0.951
+        ],
+        "H4": [
+          0.9223,
+          0.9068,
+          0.7631
+        ],
+        "H8": [
+          0.6591,
+          0.8827,
+          0.5988
+        ],
+        "H12": [
+          0.1527,
+          0.7081,
+          0.0589
+        ]
+      },
+      "M3E-3": {
+        "H1": [
+          0.9456,
+          0.7378,
+          0.9673
+        ],
+        "H4": [
+          0.6317,
+          0.7105,
+          0.8777
+        ],
+        "H8": [
+          0.6644,
+          0.6722,
+          0.4575
+        ],
+        "H12": [
+          0.3066,
+          0.7955,
+          0.2924
+        ]
+      }
+    }
+  },
+  "l4_transfer_probe": {
+    "M3C-v1": {
+      "ascent_beats_descent": true,
+      "base_return": 2.6917,
+      "wm_actor_grad_norm": 1.6926
+    },
+    "COMFix": {
+      "ascent_beats_descent": true,
+      "base_return": 2.7559,
+      "wm_actor_grad_norm": 1.3143
+    },
+    "M3E-3": {
+      "ascent_beats_descent": true,
+      "base_return": 2.7562,
+      "wm_actor_grad_norm": 0.9442
+    }
+  },
+  "physx_26sc": {
+    "M3C-v1": {
+      "pass_rate": 0.462,
+      "pass_count": 12,
+      "safety_pass_rate": 0.692,
+      "fz_le_320_pass_rate": 0.692,
+      "falls": 0,
+      "nonwheel_support_events": 0,
+      "height_rmse_vs_eff_motion_m": 0.00218,
+      "lean_body_p95_m": 0.00295,
+      "vx_ss_signed_mean": -0.0169,
+      "vy_ss_signed_mean": -0.0049,
+      "wz_ss_signed_mean": 0.0006,
+      "abs_vx_ss_mean": 0.0555,
+      "abs_vy_ss_mean": 0.0389,
+      "abs_wz_ss_mean": 0.0554
+    },
+    "COMFix": {
+      "pass_rate": 0.538,
+      "pass_count": 14,
+      "safety_pass_rate": 0.692,
+      "fz_le_320_pass_rate": 0.692,
+      "falls": 0,
+      "nonwheel_support_events": 0,
+      "height_rmse_vs_eff_motion_m": 0.0012,
+      "lean_body_p95_m": 0.00235,
+      "vx_ss_signed_mean": -0.0037,
+      "vy_ss_signed_mean": -0.0011,
+      "wz_ss_signed_mean": 0.0037,
+      "abs_vx_ss_mean": 0.0433,
+      "abs_vy_ss_mean": 0.0401,
+      "abs_wz_ss_mean": 0.0453
+    },
+    "M3E-3": {
+      "pass_rate": 0.615,
+      "pass_count": 16,
+      "safety_pass_rate": 0.692,
+      "fz_le_320_pass_rate": 0.692,
+      "falls": 0,
+      "nonwheel_support_events": 0,
+      "height_rmse_vs_eff_motion_m": 0.00081,
+      "lean_body_p95_m": 0.00245,
+      "vx_ss_signed_mean": -0.0035,
+      "vy_ss_signed_mean": -0.0011,
+      "wz_ss_signed_mean": 0.0047,
+      "abs_vx_ss_mean": 0.0482,
+      "abs_vy_ss_mean": 0.0388,
+      "abs_wz_ss_mean": 0.0541
+    }
+  },
+  "dual_engine_holds_62s_effective_t2_to_t62": {
+    "description": "Each cell = dxy_60s_mm / dyaw_60s_deg / virtual_EE_0p5m_end_mm / gr_tilt_p95_deg / fz_max_N; nw_max=0.0 N (survived) for all listed M3E-3 holds.",
+    "M3E-3": {
+      "mjlab": {
+        "stand": [
+          174.29,
+          2.429,
+          175.51,
+          2.4,
+          370.0
+        ],
+        "height_lo": [
+          34.33,
+          0.098,
+          34.32,
+          2.58,
+          360.4
+        ],
+        "height_hi": [
+          60.9,
+          -0.103,
+          60.14,
+          2.98,
+          378.3
+        ],
+        "pitch_pos_10deg": [
+          816.82,
+          0.104,
+          817.01,
+          4.92,
+          380.6
+        ],
+        "pitch_neg_10deg": [
+          652.03,
+          -0.044,
+          652.04,
+          2.12,
+          363.6
+        ]
+      },
+      "physx": {
+        "stand": [
+          6.39,
+          -0.142,
+          6.18,
+          1.84,
+          312.4
+        ],
+        "height_lo": [
+          348.78,
+          -0.691,
+          348.96,
+          2.96,
+          312.7
+        ],
+        "height_hi": [
+          66.72,
+          -0.567,
+          65.93,
+          1.78,
+          296.6
+        ],
+        "pitch_pos_10deg": [
+          529.15,
+          0.107,
+          529.02,
+          1.12,
+          287.4
+        ],
+        "pitch_neg_10deg": [
+          610.43,
+          1.127,
+          611.15,
+          1.66,
+          298.1
+        ]
+      }
+    },
+    "COMFix_comparison": {
+      "mjlab": {
+        "stand": [
+          356.37,
+          0.901,
+          356.85,
+          0.97,
+          218.4
+        ],
+        "height_lo": [
+          350.29,
+          0.505,
+          350.14,
+          1.01,
+          218.1
+        ],
+        "height_hi": [
+          3871.97,
+          2.385,
+          3870.72,
+          0.98,
+          219.5
+        ],
+        "pitch_pos_10deg": [
+          545.68,
+          1.041,
+          546.39,
+          1.46,
+          221.6
+        ],
+        "pitch_neg_10deg": [
+          245.75,
+          0.701,
+          247.21,
+          1.17,
+          229.8
+        ]
+      },
+      "physx": {
+        "stand": [
+          248.96,
+          -0.402,
+          249.22,
+          0.46,
+          237.8
+        ],
+        "height_lo": [
+          335.19,
+          -0.189,
+          335.09,
+          0.57,
+          257.5
+        ],
+        "height_hi": [
+          247.48,
+          -0.419,
+          248.01,
+          0.39,
+          271.8
+        ],
+        "pitch_pos_10deg": [
+          468.98,
+          0.052,
+          469.17,
+          0.78,
+          263.3
+        ],
+        "pitch_neg_10deg": [
+          89.26,
+          -0.037,
+          90.65,
+          0.25,
+          255.4
+        ]
+      }
+    }
+  },
+  "over_320n_dynamic_events_200hz": {
+    "description": "Dynamic trajectories; event rate per active motion second, peak Fz, mean/max impulse.",
+    "mjlab": {
+      "M3C-v1": {
+        "events": 1282,
+        "event_rate_per_active_s": 3.0094,
+        "peak_fz_n": 799.2,
+        "mean_impulse_ns": 7.806,
+        "max_impulse_ns": 13.331
+      },
+      "COMFix": {
+        "events": 1746,
+        "event_rate_per_active_s": 4.0986,
+        "peak_fz_n": 609.4,
+        "mean_impulse_ns": 5.846,
+        "max_impulse_ns": 12.206
+      },
+      "M3E-3": {
+        "events": 1400,
+        "event_rate_per_active_s": 3.2864,
+        "peak_fz_n": 850.9,
+        "mean_impulse_ns": 6.636,
+        "max_impulse_ns": 13.689
+      }
+    },
+    "physx": {
+      "M3C-v1": {
+        "events": 325,
+        "event_rate_per_active_s": 3.3854,
+        "peak_fz_n": 1054.7,
+        "mean_impulse_ns": 5.487,
+        "max_impulse_ns": 12.178
+      },
+      "COMFix": {
+        "events": 365,
+        "event_rate_per_active_s": 3.8021,
+        "peak_fz_n": 827.5,
+        "mean_impulse_ns": 5.022,
+        "max_impulse_ns": 8.397
+      },
+      "M3E-3": {
+        "events": 315,
+        "event_rate_per_active_s": 3.2812,
+        "peak_fz_n": 892.9,
+        "mean_impulse_ns": 4.941,
+        "max_impulse_ns": 9.028
+      }
+    }
+  },
+  "pitch_residual_and_boundaries": {
+    "M3E-3_final_res_base_4_Nm": {
+      "mean": -0.151,
+      "std": 3.243,
+      "rms": 3.246,
+      "p95": 7.473
+    },
+    "same_comfix_state_residual_work_ratio_unsigned": {
+      "COMFix": 0.6044,
+      "M3E-3": 0.4181
+    },
+    "wheel_airborne_hallucinated_force_rms_n": {
+      "COMFix": 61.44,
+      "M3E-3": 35.05
+    },
+    "hard_boundaries": {
+      "fz_320n_gate": "NOT passed globally (unchanged)",
+      "chassis_qualification": "HOLD",
+      "heldout_112_status": "NOT_RUN_SEALED",
+      "real_hardware_runs": 0,
+      "multi_seed_claim": false
+    }
+  }
+}

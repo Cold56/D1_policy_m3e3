@@ -14,6 +14,11 @@ entry points, and robot model assets required to run pure-BASE inference are inc
 | Isaac Lab adapter patterns | `licenses/IsaacLab-LICENSE-BSD-3-Clause.txt` | BSD-3-Clause | Minimal Isaac Lab environment/action configuration patterns; Isaac Sim/Isaac Lab runtime is an external dependency, not redistributed here. |
 | mjlab / MuJoCo / PyTorch | external dependencies | Apache-2.0 / BSD-style | Not vendored; see `environment/README.md` and upstream licenses. |
 
-No API credentials, authorization tokens, personal data, replay buffers,
-optimizers, critic networks, historical policy checkpoints, or training-record
-artifacts are included.
+Optional `training/` closure: official DynaMimic low-level subset (7 verbatim files, commit
+`635a38501fbf0ee56e60ded9a1ee4f780cbbfa11`, Apache-2.0), SuperMimic core subset (Apache-2.0) and
+first-party D1 training/evaluation code; mjlab is pinned as an external dependency to
+`HybridRobotics/mjlab_research` commit `379c55e88b1dec73f93943e524a879b2ebbf45c5` (Apache-2.0).
+See `training/THIRD_PARTY_NOTICES.md` and `training/PROVENANCE.md`.
+
+No API credentials, authorization tokens, personal data, auxiliary stationkeeping controllers,
+manipulator research, sealed final-test cases, or private training ledgers/records are included.

@@ -1,12 +1,15 @@
 # D1 Policy M3E-3 — DynaMimic-D1 COMFix+WM-V1
 
-Standalone, minimal pure-BASE deployment package for the frozen D1 wheeled-quadruped policy
+Standalone pure-BASE deployment package (v1.0.0 surface) plus optional standalone training/evaluation
+reproduction closure (v1.1.0 candidate, unreleased) for the frozen D1 wheeled-quadruped policy
 **`DynaMimic-D1 COMFix+WM-V1`** (`M3E-3`, `random_scratch`, `seed=101`, `u1800`).
 
 - **Policy contract:** 59D Actor observation (54D proprio + 5D command) → 16D action, history length 1.
 - **Control timing:** 200 Hz physics (`sim_dt = 0.005 s`), decimation 4, **50 Hz** policy.
-- **Runtime modes:** pure BASE only. No auxiliary stationkeeping, outer-loop, wheel-lock controller,
-  training framework, differentiable world model, critic, optimizer, or replay buffer is included.
+- **Runtime modes:** pure BASE only. The deployment/inference surface (`src/`, `assets/`, runtime
+  scripts) contains no auxiliary stationkeeping, outer-loop, wheel-lock controller, training
+  framework, world model, critic, optimizer or replay buffer. The optional full training and
+  same-protocol evaluation closure lives under `training/` (see [TRAINING.md](TRAINING.md)).
 - **Inference dependencies:** PyTorch + NumPy for the policy; `mjlab` or `Isaac Lab / PhysX` for simulation.
   No dependency on the original research repository or any local absolute path.
 
@@ -32,7 +35,8 @@ Standalone, minimal pure-BASE deployment package for the frozen D1 wheeled-quadr
 │   ├── mjlab_player.py  # interactive mjlab (MuJoCo Warp) keyboard player / preflight
 │   ├── physx_env.py     # minimal Isaac Lab / PhysX env config (imported after app launch)
 │   └── physx_player.py  # interactive Isaac Lab PhysX keyboard player / preflight
-├── tests/               # CPU parity/golden tests + release hygiene/checksum tests
+├── training/            # optional standalone training + E1/E2/E3 reproduction closure (unreleased candidate)
+├── tests/               # CPU parity/golden tests + release hygiene/checksum + training CPU regression
 ├── environment/         # pinned runtime profiles and README
 ├── scripts/             # run_mjlab.sh, run_physx.sh, verify_cpu.sh, install_cpu_env.sh
 ├── licenses/            # DynaMimic Apache-2.0 and Isaac Lab BSD-3-Clause notices
@@ -135,6 +139,19 @@ All 25 packaged assets are SHA-256 pinned in `src/d1_policy_m3e3/frozen_assets.p
 Only the deploy actor (22.9 MB) is shipped; full training checkpoints, world-model
 weights, critic, optimizers, replay data and historical policies are intentionally absent.
 
+## Training and evaluation reproduction (optional, v1.1.0 candidate)
+
+The `training/` directory contains the isolated standalone closure for reproducing
+`DynaMimic-D1 COMFix+WM-V1` training and same-protocol evaluation: official DynaMimic fixed-commit
+physics subset + license, D1 16-DoF dynamics/COMFix/WM-V1, full reward/curriculum (including the
+`iter 500→1100` lateral-scrub ramp), Actor/Critic/WM joint training, CUDA Graph engineering fixes,
+checkpoint/resume, dependency lock and E1/E2/E3 evaluation entries. See [TRAINING.md](TRAINING.md)
+(English) / [TRAINING.zh-CN.md](TRAINING.zh-CN.md) (中文) and `training/reference_metrics.json`.
+
+> **Status:** v1.1.0 is an **unreleased construction candidate**. CPU preflight, CPU mock regression
+> and evaluation preflights pass; a fresh full GPU retrain and fresh GPU evaluation are **NOT_RUN**
+> and require separate authorization. CPU mock/preflight passing is not a GPU reproduction result.
+
 ## Provenance and contribution
 
 This package deploys the frozen `M3E-3` actor from the D1 research mainline:
@@ -143,8 +160,9 @@ This package deploys the frozen `M3E-3` actor from the D1 research mainline:
   (Xing et al., arXiv:2611.32944v2), official repository
   <https://github.com/AgibotTech/Dynamimic>, pinned commit
   `635a38501fbf0ee56e60ded9a1ee4f780cbbfa11` (2026-12-15), **Apache-2.0**.
-  No upstream source code or pretrained weights are bundled; the upstream license text is retained
-  in `licenses/`.
+  The deployment surface bundles no upstream source code or pretrained weights; the upstream
+  license text is retained in `licenses/`. The optional `training/` closure vendors only the seven
+  verbatim low-level physics files (with license and hashes in `training/PROVENANCE.md`).
 - **D1 COMFix+WM-V1 adaptation:** D1 16-DoF wheeled-quadruped task/physics/actuator contract,
   `COMFix` correction of the nominal center-of-mass double-counting defect, and `WM-V1` additive
   body-frame linear/angular velocity supervision (`wmv1_add_vb_wb_loss: false → true`, 1/44 weight

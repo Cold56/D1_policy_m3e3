@@ -14,6 +14,10 @@ DynaMimic: A Physics-Informed World Model for Humanoid Motion Tracking
 (arXiv:2611.32944v2), upstream repository https://github.com/AgibotTech/Dynamimic
 commit 635a38501fbf0ee56e60ded9a1ee4f780cbbfa11, Apache-2.0.
 The upstream LICENSE text is retained in licenses/Dynamimic-LICENSE-Apache-2.0.txt.
+Optional training/ closure includes verbatim official DynaMimic low-level physics files
+under the same Apache-2.0 license, plus vendored SuperMimic core subset (Apache-2.0) and
+first-party D1 training/evaluation code (Apache-2.0). See training/PROVENANCE.md and
+training/THIRD_PARTY_NOTICES.md.
 
 External runtime dependencies (not vendored):
 - mjlab / mjlab_research 1.6.0, Apache-2.0

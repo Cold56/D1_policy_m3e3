@@ -1,0 +1,380 @@
+{
+  "schema": "d1-m3e3-standalone-training-assets-v1",
+  "algorithm": "sha256",
+  "file_count": 93,
+  "root": "training",
+  "files": {
+    "PROVENANCE.md": {
+      "sha256": "26183c2618185e0f10c32b987386b0ee2eec44e8ceb03125038c6226349fa526",
+      "size_bytes": 9230
+    },
+    "THIRD_PARTY_NOTICES.md": {
+      "sha256": "557de6ebe3f4be313b59d2bbee40ac4d2b6f0ef2fe9c4e573d6f12ae2dec6641",
+      "size_bytes": 2033
+    },
+    "configs/d1_loco/sm_native_5d_m3e/m3e3_comfix_wmv1_contract.json": {
+      "sha256": "016608c8d703f83225c3886e930ae3a9355d8f66e3fb2cb151f12d019d02d1e6",
+      "size_bytes": 12100
+    },
+    "configs/d1_loco/sm_native_5d_m3e/m3e3_dynamimic_comfix_wmv1_cfg.json": {
+      "sha256": "05e98a2c3801ba9aedc5f17ff58ce3dce1ddeffb641cef7cf5c5fc34703dce9d",
+      "size_bytes": 9074
+    },
+    "licenses/Dynamimic-LICENSE-Apache-2.0.txt": {
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "size_bytes": 11358
+    },
+    "licenses/SuperMimic-LICENSE-Apache-2.0.txt": {
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "size_bytes": 11358
+    },
+    "licenses/mjlab-LICENSE-Apache-2.0.txt": {
+      "sha256": "8ca04d9dbbccd20f0f1842fb33e13949f9e57064b150dad36af8e7a751ca3321",
+      "size_bytes": 11352
+    },
+    "reference_metrics.json": {
+      "sha256": "283a3e5644653c0c3a50844ce95d276064875e5ee833ce1fae0b71ec762fb6bd",
+      "size_bytes": 13562
+    },
+    "scripts/__init__.py": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    "scripts/d1_loco/__init__.py": {
+      "sha256": "a128336fc484889e2ef514c195d95d0a61ae0ba61a4c9ca2f60f8616c608dc05",
+      "size_bytes": 83
+    },
+    "scripts/d1_loco/pure_5d_p0/__init__.py": {
+      "sha256": "71b1c454ef52a612fb7d05c4b009940bb7039885ed4f44c544749f6794a99354",
+      "size_bytes": 78
+    },
+    "scripts/d1_loco/pure_5d_p0/eval_matrix_5d.py": {
+      "sha256": "5daaa42102905d733bb6b4b2b6d2b8a42a22fb136a8a642a862eda0d05173870",
+      "size_bytes": 10405
+    },
+    "scripts/d1_loco/pure_5d_p0/numerical_integrity.py": {
+      "sha256": "fcb0079a7643c707dcdf84ff539f4a671896820d8be9d8103481262246345816",
+      "size_bytes": 13452
+    },
+    "scripts/d1_loco/pure_5d_p0/stl_clearance.py": {
+      "sha256": "d682ebf18f5d0d3b3250966f7ef672730038ef7ac4d3928df700f64b67f3a88e",
+      "size_bytes": 326
+    },
+    "scripts/d1_loco/pure_5d_v2/__init__.py": {
+      "sha256": "0a193d9e007359638af3509404234d1b268937315e014ebaeeb1f3071919e210",
+      "size_bytes": 57
+    },
+    "scripts/d1_loco/pure_5d_v2/eval_matrix_5d_v2.py": {
+      "sha256": "0104273234f3aacc9cc20e8632f7d10c4bc9a1b8b3b22248967d5203da8d9d4f",
+      "size_bytes": 28475
+    },
+    "scripts/d1_loco/sm2x_common.py": {
+      "sha256": "f86795a5c61510cf9427c2b74a7f6849277a63c29912abdf448d4b54abed101b",
+      "size_bytes": 15146
+    },
+    "scripts/d1_loco/sm_native_5d/__init__.py": {
+      "sha256": "9c9aff960e348b6f67ba77c892b35c72bc64dec0bc1a3fd765151e81f6b24d30",
+      "size_bytes": 974
+    },
+    "scripts/d1_loco/sm_native_5d/checkpoint_utils.py": {
+      "sha256": "1d017f9007b761d61e4493dcc0c7d0cfb678dcd6cc74d16c1a62453b83f01f4c",
+      "size_bytes": 2275
+    },
+    "scripts/d1_loco/sm_native_5d/deploy_adapter.py": {
+      "sha256": "065c3201eacfdb28d7a2e0929445a7ee8f2abcc365bb25bde67013e6169c8541",
+      "size_bytes": 8199
+    },
+    "scripts/d1_loco/sm_native_5d/env_cfg.py": {
+      "sha256": "6ea440d4f1bf1124c8c07dfd715725c1ba3e1246ba6d89a07b4abf7aba33b597",
+      "size_bytes": 12735
+    },
+    "scripts/d1_loco/sm_native_5d/eval_and_probes.py": {
+      "sha256": "13bc928188ab2293c7a98906b09c93d185d9643a0f822e96b5155628cfed726b",
+      "size_bytes": 40944
+    },
+    "scripts/d1_loco/sm_native_5d/interface.py": {
+      "sha256": "ea6619537593328c01c6b75af9dd64f8f044a020ed3438009b1d287930b47f46",
+      "size_bytes": 20598
+    },
+    "scripts/d1_loco/sm_native_5d/m2_l3_l4_probe.py": {
+      "sha256": "da285f04a11dad515270de7777f7ee809dd00d45933775f903430a9fcd8d0b7f",
+      "size_bytes": 23538
+    },
+    "scripts/d1_loco/sm_native_5d/m2_sensors_and_slip.py": {
+      "sha256": "127edf86e04b8945e527670ed5bce94786cbe1db641f7db42d25fbc554ac3bb9",
+      "size_bytes": 19135
+    },
+    "scripts/d1_loco/sm_native_5d/m3a_diagnostics.py": {
+      "sha256": "3b7a80c9d1ee07337377b84fd605de56b69251b000879cc7f9db33457244173d",
+      "size_bytes": 53330
+    },
+    "scripts/d1_loco/sm_native_5d/native_core.py": {
+      "sha256": "591f175833d61b93635c84cc3fde8f8e2ae57e19b7600559c2936e23a16945b6",
+      "size_bytes": 27921
+    },
+    "scripts/d1_loco/sm_native_5d/rewards.py": {
+      "sha256": "b14499fc2d8cca35ab24ea962655fed0892b42676049de356c300ccb8decddec",
+      "size_bytes": 52339
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/__init__.py": {
+      "sha256": "61dc631e6c2095d8d2c8dfbd419815e3c2864f6e8077f00e3ec02685e621a087",
+      "size_bytes": 1355
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/_official_loader.py": {
+      "sha256": "b1a0360383fc747cba5ab6c9a0bc50ed26a90efc303c229f7d7188b5a7c5b840",
+      "size_bytes": 3341
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/d1_captured_update.py": {
+      "sha256": "bd64acad6b408c1fb996b45914e4f74faf4aa1a007259a3c374ff4d342935bc9",
+      "size_bytes": 9477
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/d1_comfix_model.py": {
+      "sha256": "217df86d05d7fb387663336e1f9d0bcd5ad7d3dd59f712ffb0b8658240c74b23",
+      "size_bytes": 5230
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/d1_dynamics.py": {
+      "sha256": "be7c4c29be9821c6874346e200a7a2ef5965ee305e7d166cee1ade96fd4123b5",
+      "size_bytes": 22522
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/d1_phys_contacts.py": {
+      "sha256": "1226b138499edd1d9f5e12f430f16f4210541705013804cc24c352ac5c6cee19",
+      "size_bytes": 13399
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/d1_phys_diagnostics.py": {
+      "sha256": "5100839c68d945be598ad1c90b1ba7a7752b14f6f05e47fd255c5ab2d3c2278a",
+      "size_bytes": 26336
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/d1_phys_learner.py": {
+      "sha256": "8ba3a51ec819966ebf31213ebe1a0d8c80ea78fa74ab107ac639250dc6aef8df",
+      "size_bytes": 24954
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/d1_phys_model.py": {
+      "sha256": "d82ebd1a9917e0f989c7a5d2dc82ba2003f870f6736f5b60f17f786e2b6fece1",
+      "size_bytes": 29219
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/d1_substep_telemetry.py": {
+      "sha256": "e30112cfadb23a6cf629a8919b4b564d5ea941dd4bb637d000a25bfc6f3f5170",
+      "size_bytes": 19009
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/eval_builtin_diag.py": {
+      "sha256": "e9c4b0adb7a4968ff3392d9d3426ee924db1aafe11fa5217f245f34b6864b601",
+      "size_bytes": 11672
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/eval_common.py": {
+      "sha256": "6f07a408c7fe7a903ef1c3e08006782a641646e96a857f90fb7f3e2db1443a45",
+      "size_bytes": 5090
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/eval_metrics.py": {
+      "sha256": "b72c79681627889b7ec7b79ba5cf7ce34bb11e064927a9ddb9febf92695bec04",
+      "size_bytes": 10841
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/eval_mjlab_holds.py": {
+      "sha256": "f9a6f2a5bb2a94ce1532434ea243720c248e97c6124e17482b9d25bd4dd66cf1",
+      "size_bytes": 19494
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/eval_physx.py": {
+      "sha256": "a49c16ea07cc88094db43e14c29416c1deb492fc49fee6bb53178bc8e1b35493",
+      "size_bytes": 32455
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/launch_m3e3.py": {
+      "sha256": "cad324324810bbb83bc7c461c8454804c5cee6d2912279bd3561889c34264ffe",
+      "size_bytes": 11046
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/run_m3e2_graph.py": {
+      "sha256": "208514e641c02c9071268c1997186d0efa43b1aa777a8cc96d44485f57c95802",
+      "size_bytes": 4647
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/run_m3e2_graph_launch.py": {
+      "sha256": "67d1fb96c013219cf5e122f96e4e6e6c454ae86223186e76bbc514e75c592a87",
+      "size_bytes": 3471
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/run_m3e2_train.py": {
+      "sha256": "830a546d25e15abb177cba165265f548c203f42fda477059320841860df97c4d",
+      "size_bytes": 59310
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/run_m3e3_comfix_wmv1_graph_launch.py": {
+      "sha256": "fdf6316011e0cc0b13d3e0e756c898aa630bd1fc9821e97ad4854b57976dbebb",
+      "size_bytes": 16055
+    },
+    "supermimic_d1/src/supermimic_d1/__init__.py": {
+      "sha256": "dc6204e2b4cb78d595a218ca54f530b407057eab3fec74f64d8d3ddaf7d837cc",
+      "size_bytes": 327
+    },
+    "supermimic_d1/src/supermimic_d1/constants.py": {
+      "sha256": "d7b3ee6cb104433c91435cb0de06abbf201fc4b70363457495ed0c45598b62c0",
+      "size_bytes": 2991
+    },
+    "supermimic_d1/src/supermimic_d1/envs/__init__.py": {
+      "sha256": "362189052ddea3b3bb3d9bc28f1bca21a441b12080ff315a120169b9d25857b4",
+      "size_bytes": 59
+    },
+    "supermimic_d1/src/supermimic_d1/envs/locomotion_world_model_env.py": {
+      "sha256": "d943e88ffc4bf2f9d21e97369c33a2c9d503eb0a71c56ab58969f23e9fc781d3",
+      "size_bytes": 786
+    },
+    "supermimic_d1/src/supermimic_d1/representations.py": {
+      "sha256": "bf8a2bdba93a775ba5dcb89a23b1baf2b37c0e1f2282dcacbc2fe6669e86c2e3",
+      "size_bytes": 1999
+    },
+    "supermimic_d1/src/supermimic_d1/rewards/__init__.py": {
+      "sha256": "355dd949aa13c87684095f225465631e78652d783271fd021370c7b288bc4085",
+      "size_bytes": 875
+    },
+    "supermimic_d1/src/supermimic_d1/rewards/sim_rewards.py": {
+      "sha256": "69e251064abfca46016310e6e06a4e44bb40bdea844c794990bf1b4374a718c3",
+      "size_bytes": 11350
+    },
+    "supermimic_d1/src/supermimic_d1/rewards/wm_rewards.py": {
+      "sha256": "fd43a777da618b9be585c139566a3f2c6aa3854a208e54e9ad7a37d86ff126b4",
+      "size_bytes": 13324
+    },
+    "supermimic_d1/src/supermimic_d1/robots/__init__.py": {
+      "sha256": "b2f1986f5f6a743bb4bd49a4470ccea1971c0ae8053e004c3b324a0295c87820",
+      "size_bytes": 3978
+    },
+    "supermimic_d1/src/supermimic_d1/robots/w0_robot.py": {
+      "sha256": "db4a70474a6968da59d0c6e97933643e2403ec9b6af94e56480b499e0266d0bf",
+      "size_bytes": 3112
+    },
+    "supermimic_d1/src/supermimic_d1/tasks/__init__.py": {
+      "sha256": "714e915cbc3ab74a155fae3e717082bf96a731937ba93d0d93797de771666e46",
+      "size_bytes": 76
+    },
+    "supermimic_d1/src/supermimic_d1/tasks/env_cfgs.py": {
+      "sha256": "5809c5dfb99768e52f3a89038ffef2cb540a268dab68fa37c7447afcb03a52be",
+      "size_bytes": 21861
+    },
+    "supermimic_d1/src/supermimic_d1/tasks/nonwheel_support.py": {
+      "sha256": "edf38598751d4ae97017de2f0faa17b925a84d034891069a33ed7ec094613868",
+      "size_bytes": 2337
+    },
+    "supermimic_d1/src/supermimic_d1/tasks/task_spec.py": {
+      "sha256": "6c18bfa8751d0364e7ed882f13dacafb69a4de0abaf66a35936fcdf957f3b085",
+      "size_bytes": 3264
+    },
+    "supermimic_d1/src/supermimic_d1/tasks/velocity_pose_command.py": {
+      "sha256": "e89ddd56ddbb545dc8818b39cd7d9ddb484aaa5a76bce8ec5ee739650b12b377",
+      "size_bytes": 7374
+    },
+    "supermimic_d1/src/supermimic_d1/w0_mapping.py": {
+      "sha256": "24ee81fbd24cd553941f8577ab135f14d8b4f09d1f6e64860fb2af7644cfe604",
+      "size_bytes": 6104
+    },
+    "supermimic_d1/supermimic/src/supermimic/__init__.py": {
+      "sha256": "81216928b4cb154577fda12a433670c473bc760b967fde42bdd956f5658aafd3",
+      "size_bytes": 87
+    },
+    "supermimic_d1/supermimic/src/supermimic/envs/__init__.py": {
+      "sha256": "cfbf75abc8447be8ce23d6e99b1b1dc2f4f8c415b361a08f1179fda8a497d9f6",
+      "size_bytes": 72
+    },
+    "supermimic_d1/supermimic/src/supermimic/envs/world_model_env.py": {
+      "sha256": "7f3ed822c81b0c959520be32ba5092a26e887fcace785b93fab4fd72a69b0afb",
+      "size_bytes": 7945
+    },
+    "supermimic_d1/supermimic/src/supermimic/learners/__init__.py": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    "supermimic_d1/supermimic/src/supermimic/learners/learner_utils.py": {
+      "sha256": "34964e9aa2c00b57c31f467dd2a84a94ff1fe03e4113fc9aa9db332932c4d994",
+      "size_bytes": 4931
+    },
+    "supermimic_d1/supermimic/src/supermimic/learners/policy_learner.py": {
+      "sha256": "1a1b7eb63bbd301ce9a635972bccc20d5b1b6b669f099b93ea694ba4425064f5",
+      "size_bytes": 6969
+    },
+    "supermimic_d1/supermimic/src/supermimic/learners/wm_learner.py": {
+      "sha256": "6ed54014ee34507848ee233a726a48fbb16a5b8e9c9c22267e572e6c7be3a854",
+      "size_bytes": 6585
+    },
+    "supermimic_d1/supermimic/src/supermimic/models.py": {
+      "sha256": "7c31a01365daff6d4dcd61cfbb7d3f40e642e5917bca3f13934e66b17bfb7890",
+      "size_bytes": 9112
+    },
+    "supermimic_d1/supermimic/src/supermimic/replay_buffer.py": {
+      "sha256": "4a04edbe08b7eb9f001c23169c0ffa5e2dd7556774debfaa15891acaf8e22285",
+      "size_bytes": 6174
+    },
+    "supermimic_d1/supermimic/src/supermimic/representations.py": {
+      "sha256": "ff7808357428d61ba47d1e7b6b7a4c4eefb3ca04a668c56a86dc544dafc48da0",
+      "size_bytes": 28929
+    },
+    "supermimic_d1/supermimic/src/supermimic/sim_context.py": {
+      "sha256": "f02bf48a675dbebf82e5074d5106d9337995913cc263b98ed2e09747b9c50d38",
+      "size_bytes": 7478
+    },
+    "supermimic_d1/supermimic/src/supermimic/tasks/__init__.py": {
+      "sha256": "714e915cbc3ab74a155fae3e717082bf96a731937ba93d0d93797de771666e46",
+      "size_bytes": 76
+    },
+    "supermimic_d1/supermimic/src/supermimic/tasks/task_spec.py": {
+      "sha256": "1a9935fec21d2cae607754c96aa50b6b8b5820ecdd198dbf1885eae863a8f389",
+      "size_bytes": 7572
+    },
+    "supermimic_d1/supermimic/src/supermimic/utils/__init__.py": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0
+    },
+    "supermimic_d1/supermimic/src/supermimic/utils/analytic_ik.py": {
+      "sha256": "9b39daccaa442010ba770446e0f70318c55dc95535c37303fcc244f58af6fcaf",
+      "size_bytes": 7235
+    },
+    "supermimic_d1/supermimic/src/supermimic/utils/gencoord_helpers.py": {
+      "sha256": "35e6421b41f517cde75a1d339e79cf84e2577fd035a7b99d7477792ad7cd82a0",
+      "size_bytes": 3582
+    },
+    "supermimic_d1/supermimic/src/supermimic/utils/helpers.py": {
+      "sha256": "e15aacee141961e9b99fe669f394ae811b054a200bf665079f5953d5ebd0f78a",
+      "size_bytes": 6718
+    },
+    "supermimic_d1/supermimic/src/supermimic/utils/maxcoord_helpers.py": {
+      "sha256": "21e8a796a0b7e0570f0f49262934a38d7fc753ff3470229f2d002a0cfccd1a7a",
+      "size_bytes": 7141
+    },
+    "supermimic_d1/supermimic/src/supermimic/utils/tracking_reward.py": {
+      "sha256": "0b6d48a0c1bb4b3c06d673c01445f92a162b2a06e397d1c2c335ab7ca5a0c821",
+      "size_bytes": 3305
+    },
+    "third_party/dynamimic_official/LICENSE": {
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "size_bytes": 11358
+    },
+    "third_party/dynamimic_official/supermimic/src/supermimic/learners/atomic_optimizer.py": {
+      "sha256": "c5851e4ca8c7607315cee0874b03b8d28abe2515cb2a7fb10b7a8faefebd400b",
+      "size_bytes": 6396
+    },
+    "third_party/dynamimic_official/supermimic/src/supermimic/phys_backend/__init__.py": {
+      "sha256": "9241ab641bc31a6316fd8b7eb0e303812811f9d27c4cbe3fd9d2d5aa833d2243",
+      "size_bytes": 235
+    },
+    "third_party/dynamimic_official/supermimic/src/supermimic/phys_backend/fixed_spd.py": {
+      "sha256": "c653f8d0f91522cb39c44d4c624411b4f729e1e06d9b65286c3e7287a651d370",
+      "size_bytes": 4726
+    },
+    "third_party/dynamimic_official/supermimic/src/supermimic/phys_backend/matrix_ops.py": {
+      "sha256": "0a66aa2aca7bb22f3d1f574a2e77de639afe45c7eedde93829bf23309ede68d1",
+      "size_bytes": 1223
+    },
+    "third_party/dynamimic_official/supermimic/src/supermimic/phys_backend/neural_linear.py": {
+      "sha256": "eec3e1683d2686a4929f37d325cd198ee8a9309e9b8e27dd72a92b26129a421c",
+      "size_bytes": 2697
+    },
+    "third_party/dynamimic_official/supermimic/src/supermimic/phys_backend/rotations.py": {
+      "sha256": "a414222f0ea7feccb1b1725411d33bd43d716b91b8db6c4da4ce45bfb30c1a1c",
+      "size_bytes": 4370
+    },
+    "third_party/dynamimic_official/supermimic/src/supermimic/phys_backend/spd_solve.py": {
+      "sha256": "4faeb7c5b505ad90f03e9186a63dd704f5ec95d50927fd714524c2e7404ca2ba",
+      "size_bytes": 2239
+    },
+    "third_party/dynamimic_official/supermimic/src/supermimic/phys_backend/tree_ops.py": {
+      "sha256": "89cc08eb7994b9dff80250e5089870cb9b4467365f3873c3e81984085e4cfd9e",
+      "size_bytes": 4296
+    },
+    "verify_cpu.sh": {
+      "sha256": "4cfc48b7f60a1f5d1e56cc748494d9ea461483051bfad40b9d3eb19f8c38ac90",
+      "size_bytes": 485
+    }
+  }
+}

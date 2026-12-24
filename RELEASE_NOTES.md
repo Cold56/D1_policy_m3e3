@@ -1,3 +1,14 @@
+# Unreleased construction candidate — v1.1.0 training reproduction closure
+
+Not published; v1.0.0 remains the current public release. This candidate adds the isolated
+`training/` closure (official DynaMimic fixed-commit subset + license, D1 dynamics/COMFix/WM-V1,
+full reward/curriculum, joint training loop, CUDA Graph fixes, checkpoint/resume, standalone E1/E2/E3
+evaluation entries, bilingual `TRAINING.md`/`TRAINING.zh-CN.md`, dependency locks and public
+reference metrics) without changing the deployment runtime surface, frozen deploy actor/config or
+v1.0.0 public release assets. CPU preflight, CPU mock training regression, evaluation preflights and
+release hygiene passed in isolation; full GPU retrain/evaluation are `NOT_RUN`; publication is
+pending authorization.
+
 # Release v1.0.0 — D1 Policy M3E-3 (DynaMimic-D1 COMFix+WM-V1)
 
 This release publishes the standalone pure-BASE deployment package for the frozen D1
