@@ -50,22 +50,32 @@ research backup, not in this deployment repository.
 ## Evaluation summary (from the M3E-3 research report)
 
 - **PhysX 26-scenario pass rate:** `M3C-v1 12/26 (0.462) -> COMFix 14/26 (0.538) -> M3E-3 16/26
-  (0.615)`; `0` falls, `0` non-wheel support; `fz ≤ 320 N` scenarios `18/26 (0.692)` unchanged;
-  height RMSE vs effective motion `0.00081 m` (COMFix `0.00120 m`).
-- **Dual-engine 62 s holds:** all five hold conditions survived in both engines (100%, including
-  pitch ±10°); mjlab `height_hi` drift fell `3871.97 → 60.90 mm` (-98.4%), PhysX `height_hi`
-  `247.48 → 66.72 mm` (-73.0%), PhysX `stand` `248.96 → 6.39 mm`; **trade-off:** pitch ±10° drift
-  increased vs COMFix and mjlab hold peak `Fz` rose to `360–381 N` (COMFix 218–230 N).
-- **>320 N dynamic shocks:** event rate reduced vs COMFix by 19.8% (mjlab) / 13.7% (PhysX), while
-  peak `Fz` remained high (`850.9 N` mjlab, `892.9 N` PhysX); the hard 320 N gate remains **not
-  passed**.
-- **World-model diagnostics:** own closed-loop multi-step velocity prediction improved at H1/H8/H12,
-  and L3 finite-difference action-gradient alignment improved at `eps=0.05` `wheel4_cos`
-  (`0.1286 → 0.7349`), with paired same-state CPU evaluation showing on-policy distribution
-  adaptation and `eps=0.005` / `track_b2` trade-offs.
-- **Independent review:** Astra independent research review and M4-0 closeout (`INCONCLUSIVE /
-  STOP`) are separate from this deployment package; no promotion beyond the frozen candidate is
-  claimed. Single seed, 112 held-out sealed, 320 N unmet, chassis HOLD.
+  (0.615)`; `0` falls, `0` non-wheel support; PhysX contact-force gate (`fz ≤ 320 N`) `18/26`
+  unchanged; height RMSE vs effective motion `0.00081 m` (COMFix `0.00120 m`). Survival, position
+  precision and contact-safety qualification are separate claims.
+- **Dual-engine 62 s holds:** all five hold conditions survived in both engines (`nw_max=0.0 N`,
+  including pitch ±10°); mjlab `height_hi` drift fell `3871.97 → 60.90 mm` (-98.4%), PhysX
+  `height_hi` `247.48 → 66.72 mm` (-73.0%), PhysX `stand` `248.96 → 6.39 mm`. **Contact and
+  trade-off limits:** all five **mjlab** hold peaks are `360–381 N` (>320 N; COMFix 218–230 N),
+  PhysX hold peaks are `287–313 N`; pitch ±10° drift increased vs COMFix. Survival does not imply
+  contact safety.
+- **>320 N dynamic shocks:** event rate fell vs COMFix by 19.8% (mjlab) / 13.7% (PhysX), but peak
+  `Fz` **rose** by 39.6% / 7.9% (`609.4→850.9 N` mjlab, `827.5→892.9 N` PhysX); the hard 320 N
+  gate remains **not passed**.
+- **World-model diagnostics:** own closed-loop multi-step velocity prediction improved at H1/H8/H12.
+  Per `ERR-M3E3-CPU-01..04`, legacy paired same-state CPU wheel/z/v_b/key4/command readings are
+  invalid and suspended; corrected evidence supports only partial source/state-distribution
+  dependence (COMFix better on Set A in w_b all horizons and v_b only H4; M3E-3 better on Set B in
+  v_b/w_b across horizons). L3 is scale/track/horizon/metric-specific (e.g. `track_b1 eps=0.05 H1
+  wheel4_cos 0.1286→0.7349` improvement, but `eps=0.005 track_b1 wheel4_cos` is lower at H1/H4/H8
+  and `track_b2 H8/H12 sj_cos` is lower); no global uplift claim.
+- **Scope / independent review:** DR=0, nominal COM and nominal friction only; `EE_0.5m` is a
+  virtual reference-point metric, not a measured manipulator end-effector; no complex-terrain,
+  manipulator-arm or real-hardware generalization. Single seed=101 training lineage including one
+  thermal-stop resume (CPU 100 °C emergency protection event, not a recommended operating
+  temperature). Astra independent research review and M4-0 closeout (`INCONCLUSIVE / STOP`) are
+  separate; no promotion beyond the frozen candidate is claimed. 112 held-out sealed, 320 N unmet,
+  chassis HOLD.
 
 ## Robot model asset provenance
 
@@ -110,7 +120,12 @@ path/entry/private-governance adaptation are documented in `training/PROVENANCE.
 scripts) and frozen weights/config remain unchanged. Construction-round verification: CPU preflight,
 CPU mock regression, evaluation preflights, static hygiene and manifest checks passed; full GPU
 retrain, CUDA Graph capture and fresh GPU evaluation are `NOT_RUN` (0 GPU / 0 training / 0 new
-simulation); v1.1.0 is not published.
+simulation); `main` contains the source candidate but v1.1.0 has no tag/Release (not formally
+released). Supervisor remediation (R1-R6) adds: E3 final status/cleanup-safe incremental accounting,
+script soft wall deadlines with cleanup reserve (distinct from external Watchdog hard stop), public
+cumulative budget ledger (plan 187,532 ≤195,000 env steps; 3 launches/360 s), hard-stop conservative
+reconciliation + resume dual-graph revalidation, and explicit frozen-public vs
+COMPLETE-summary-bound retrained provenance modes.
 
 ## Packaging verification record
 

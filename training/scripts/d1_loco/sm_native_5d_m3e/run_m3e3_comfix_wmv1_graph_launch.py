@@ -52,6 +52,7 @@ for _p in (str(TRAINING_ROOT), str(REPO_ROOT / "src")):
 from scripts.d1_loco.sm_native_5d_m3e import d1_phys_learner as learner  # noqa: E402
 from scripts.d1_loco.sm_native_5d_m3e import run_m3e2_train as train  # noqa: E402
 from scripts.d1_loco.sm_native_5d_m3e.d1_comfix_model import COMFIX_MODE, GraphDynamicsCOMFix  # noqa: E402
+from scripts.d1_loco.sm_native_5d_m3e import repro_ledger as RL  # noqa: E402
 from scripts.d1_loco.sm_native_5d_m3e.launch_m3e3 import (  # noqa: E402
     KEY_MILESTONE_ITERS,
     M3E3_CFG_PATH,
@@ -177,8 +178,9 @@ def _run_m3e3_preflight(cfg_path: Path, contract_path: Path) -> dict[str, Any]:
         "training_spec": contract["training_spec"],
     }
 
-
-def _check_live_launch(args: argparse.Namespace, contract: dict[str, Any]) -> dict[str, Any]:
+def _prepare_live_launch(args: argparse.Namespace, contract: dict[str, Any]) -> dict[str, Any]:
+    if args.seed != 101:
+        raise PermissionError("Cold-start/resume scientific reproduction requires --seed 101")
     if contract.get("stage") != M3E3_STAGE:
         raise PermissionError(f"STAGE_MISMATCH: expected {M3E3_STAGE!r}, got {contract.get('stage')!r}")
     if contract.get("config_file_sha256") != M3E3_CFG_SHA or train.compute_sha256(M3E3_CFG_PATH) != M3E3_CFG_SHA:
@@ -190,7 +192,10 @@ def _check_live_launch(args: argparse.Namespace, contract: dict[str, Any]) -> di
     out = args.out_dir.resolve()
     if args.resume is None and out.exists() and any(out.iterdir()):
         raise PermissionError("Use a fresh --out-dir for a cold-start run (or pass --resume)")
+
     wd_wall = float(args.watchdog_wall_s if args.watchdog_wall_s is not None else args.max_train_wall_s)
+    if not (0.0 < wd_wall <= float(contract["training_budget_caps"]["max_train_outer_wall_s_per_launch"])):
+        raise PermissionError("Invalid per-launch wall limit")
     try:
         safe_wall = compute_safe_train_wall_s(
             requested_train_wall_s=float(args.max_train_wall_s),
@@ -200,53 +205,263 @@ def _check_live_launch(args: argparse.Namespace, contract: dict[str, Any]) -> di
     except ValueError as exc:
         raise PermissionError(str(exc)) from exc
 
-    t_caps = contract["training_budget_caps"]
     contract_sha = train.compute_sha256(args.contract)
-    prev_run: dict[str, Any] = {}
-    start = 0
+    budget_ledger_path = Path(args.budget_ledger)
+    allowed_contracts = [contract_sha]
+    parent_sha = contract.get("parent_contract_sha256")
+    if isinstance(parent_sha, str) and parent_sha:
+        allowed_contracts.append(parent_sha)
+
+    campaign_ledger_path = out / "campaign_ledger.json"
+    baseline_accounting: dict[str, Any] = {}
+    if args.prior_ledger is not None:
+        if Path(args.prior_ledger).resolve() != campaign_ledger_path.resolve():
+            raise PermissionError(
+                "--prior-ledger is deprecated for standalone runs; it may only point to <out-dir>/campaign_ledger.json"
+            )
+        if not campaign_ledger_path.is_file():
+            raise PermissionError(f"prior ledger not found: {campaign_ledger_path}")
+
+    start_iter = 0
+    resume_meta: dict[str, Any] | None = None
+    resume_file_sha: str | None = None
+    resume_torch_meta: dict[str, Any] | None = None
     if args.resume is not None:
-        if not args.resume.is_file() or "emergency" in args.resume.name:
+        resume_p = Path(args.resume).resolve()
+        if not resume_p.is_file() or "emergency" in resume_p.name:
             raise PermissionError("Only a complete checkpoint may resume")
-        prior = args.prior_ledger
-        if prior is None:
-            cand = out / "campaign_ledger.json"
-            prior = cand if cand.is_file() else None
-        if prior is None or not prior.is_file():
-            raise PermissionError("Resume requires --prior-ledger (campaign_ledger.json) from the same run")
-        prev_run = json.loads(prior.read_text(encoding="utf-8")).get("m3e2_run", {})
-        ckpt = torch.load(args.resume, map_location="cpu", weights_only=False)
-        start = int(ckpt.get("iteration", -1))
-        if not 21 <= start < MAX_ITERS:
-            raise PermissionError(f"Invalid resume iteration: {start}")
+        binding = RL.get_resume_binding(budget_ledger_path)
+        if not isinstance(binding, dict):
+            raise PermissionError("RESUME_LEDGER_BINDING_MISSING: no checkpoint recorded in cumulative budget ledger")
+        if str(Path(binding.get("run_dir", "")).resolve()) != str(out):
+            raise PermissionError(
+                f"RESUME_OUT_DIR_MISMATCH: resume must use original run dir {binding.get('run_dir')!r}, got {str(out)!r}"
+            )
+        resume_file_sha = train.compute_sha256(resume_p)
+        if resume_file_sha != str(binding.get("sha256")):
+            raise PermissionError("RESUME_CHECKPOINT_LEDGER_SHA_MISMATCH")
+        if str(binding.get("config_sha256")) != M3E3_CFG_SHA:
+            raise PermissionError("RESUME_LEDGER_CONFIG_SHA_MISMATCH")
+        if str(binding.get("contract_sha256")) not in allowed_contracts:
+            raise PermissionError("RESUME_LEDGER_CONTRACT_SHA_MISMATCH")
+        # File SHA is now bound to the cumulative ledger before any torch.load.
+        ckpt = torch.load(resume_p, map_location="cpu", weights_only=False)
+        if ckpt.get("schema") != "d1-sm-native-5d-m3e2-ckpt-v2":
+            raise PermissionError(f"RESUME_CHECKPOINT_SCHEMA_MISMATCH: {ckpt.get('schema')!r}")
+        start_iter = int(ckpt.get("iteration", -1))
+        if start_iter != int(binding.get("iteration", -2)):
+            raise PermissionError("RESUME_CHECKPOINT_LEDGER_ITERATION_MISMATCH")
+        if not 21 <= start_iter < MAX_ITERS:
+            raise PermissionError(f"Invalid resume iteration: {start_iter}")
+        if MAX_ITERS - start_iter < train.RESUME_MIN_REMAINING_ITERS:
+            raise PermissionError(
+                f"INSUFFICIENT_ITERS_FOR_RESUME_GRAPH_VERIFICATION: start={start_iter}, "
+                f"need at least {train.RESUME_MIN_REMAINING_ITERS} iterations remaining"
+            )
         if ckpt.get("config_file_sha256") != M3E3_CFG_SHA:
             raise PermissionError("Resume checkpoint config_file_sha256 != M3E3_CFG_SHA")
-        allowed_contract = {contract_sha}
-        parent_sha = contract.get("parent_contract_sha256")
-        if isinstance(parent_sha, str) and parent_sha:
-            allowed_contract.add(parent_sha)
-        if ckpt.get("contract_file_sha256") not in allowed_contract:
+        if str(ckpt.get("contract_file_sha256")) != str(binding.get("contract_sha256")):
+            raise PermissionError("RESUME_CHECKPOINT_LEDGER_CONTRACT_SHA_MISMATCH")
+        if str(ckpt.get("contract_file_sha256")) not in allowed_contracts:
             raise PermissionError("Resume checkpoint contract_file_sha256 not in allowed lineage")
+        if int(ckpt.get("seed", -1)) != 101:
+            raise PermissionError("Resume checkpoint seed != 101")
+        resume_torch_meta = {
+            "iteration": start_iter,
+            "config_file_sha256": ckpt.get("config_file_sha256"),
+            "contract_file_sha256": ckpt.get("contract_file_sha256"),
+            "seed": int(ckpt.get("seed", -1)),
+        }
         del ckpt
+        resume_meta = {
+            "path": str(resume_p),
+            "sha256": resume_file_sha,
+            "iteration": start_iter,
+            "config_sha256": M3E3_CFG_SHA,
+            "contract_sha256": str(binding.get("contract_sha256")),
+            "run_dir": str(out),
+        }
+        if not campaign_ledger_path.is_file():
+            raise PermissionError("RESUME_CAMPAIGN_LEDGER_MISSING: <out-dir>/campaign_ledger.json required")
+        baseline_accounting = json.loads(campaign_ledger_path.read_text(encoding="utf-8")).get("m3e2_run", {})
+    else:
+        if args.prior_ledger is not None:
+            raise PermissionError("--prior-ledger is only valid with --resume in standalone accounting")
 
-    if not (0.0 < wd_wall <= float(t_caps["max_train_outer_wall_s_per_launch"])):
-        raise PermissionError("Invalid per-launch wall limit")
-    if args.resume is None and args.seed != 101:
-        raise PermissionError("Cold-start scientific reproduction requires --seed 101")
-    rem = MAX_ITERS - start
-    batches = 2 * (MAX_ITERS - max(15, start))
-    if int(prev_run.get("gpu_launches", 0)) >= int(t_caps["max_train_gpu_launches"]):
-        raise PermissionError("No M3E-3 training GPU launches remain")
-    if float(prev_run.get("outer_wall_s", 0.0)) + wd_wall > float(t_caps["max_train_outer_wall_s_total"]):
-        raise PermissionError("M3E-3 cumulative wall cap exceeded")
-    if int(prev_run.get("real_env_steps_train", 0)) + NUM_ENVS * rem > int(t_caps["max_train_auto_env_steps"]):
-        raise PermissionError("M3E-3 training auto env-step cap exceeded")
-    if int(prev_run.get("wm_updates", 0)) + batches > int(t_caps["max_wm_updates"]):
-        raise PermissionError("M3E-3 WM update cap exceeded")
-    if int(prev_run.get("actor_updates", 0)) + batches > int(t_caps["max_actor_updates"]):
-        raise PermissionError("M3E-3 Actor update cap exceeded")
-    if int(prev_run.get("critic_mb_steps", 0)) + 20 * batches > int(t_caps["max_critic_mb_steps"]):
-        raise PermissionError("M3E-3 Critic minibatch cap exceeded")
-    return {"start_iter": start, "prev_run": prev_run, "watchdog_wall_s": wd_wall, "safe_train_wall_s": safe_wall}
+    try:
+        reserved = RL.begin_training_launch(
+            ledger_path=budget_ledger_path,
+            contract=contract,
+            out_dir=out,
+            start_iter=start_iter,
+            planned_end_iter=MAX_ITERS,
+            watchdog_wall_s=wd_wall,
+            cfg_sha256=M3E3_CFG_SHA,
+            contract_sha256=contract_sha,
+            stage=M3E3_STAGE,
+            seed=101,
+            num_envs=NUM_ENVS,
+            resume_checkpoint=resume_meta,
+            resume_file_sha256=resume_file_sha,
+            allowed_contract_shas=allowed_contracts,
+        )
+    except RL.BudgetCapExceeded as exc:
+        raise PermissionError(str(exc)) from exc
+    return {
+        "launch_id": reserved["launch_id"],
+        "budget_ledger": str(budget_ledger_path),
+        "out_dir": out,
+        "start_iter": start_iter,
+        "resume_path": Path(args.resume).resolve() if args.resume is not None else None,
+        "resume_torch_meta": resume_torch_meta,
+        "watchdog_wall_s": wd_wall,
+        "safe_train_wall_s": safe_wall,
+        "baseline_accounting": baseline_accounting,
+        "reserved": reserved,
+    }
+
+
+def _read_campaign_run(out_dir: Path) -> dict[str, Any] | None:
+    p = out_dir / "campaign_ledger.json"
+    if not p.is_file():
+        return None
+    try:
+        return json.loads(p.read_text(encoding="utf-8")).get("m3e2_run", {})
+    except Exception:
+        return None
+
+
+def _finalize_live_training(
+    meta: dict[str, Any],
+    *,
+    status: str,
+    rc: int,
+    wall_s: float,
+    error: str | None,
+) -> dict[str, Any]:
+    out_dir = Path(meta["out_dir"])
+    final_run = _read_campaign_run(out_dir)
+    baseline = meta.get("baseline_accounting") or {}
+    if final_run is not None:
+        def _delta_int(key: str) -> int:
+            return max(0, int(final_run.get(key, 0)) - int(baseline.get(key, 0)))
+
+        env_d = _delta_int("real_env_steps_train") + _delta_int("sensor_trust_env_steps") + _delta_int("mjlab_eval_env_steps") + _delta_int("l3_fd_probe_env_steps") + _delta_int("l4_probe_env_steps")
+        wm_d = _delta_int("wm_updates")
+        actor_d = _delta_int("actor_updates")
+        critic_d = _delta_int("critic_mb_steps")
+        final_wall = max(0.0, float(final_run.get("outer_wall_s", 0.0)) - float(baseline.get("outer_wall_s", 0.0)))
+        wall_d = max(final_wall, max(0.0, float(wall_s)))
+        finalized = RL.finalize_training_launch(
+            Path(meta["budget_ledger"]),
+            meta["launch_id"],
+            status=status,
+            env_steps_delta=env_d,
+            wm_updates_delta=wm_d,
+            actor_updates_delta=actor_d,
+            critic_mb_steps_delta=critic_d,
+            wall_delta_s=wall_d,
+            error=error,
+        )
+    else:
+        finalized = RL.finalize_training_launch(
+            Path(meta["budget_ledger"]),
+            meta["launch_id"],
+            status=status,
+            error=error,
+            wall_delta_s=max(0.0, float(wall_s)),
+        )
+    return finalized
+
+
+def _execute_live_launch(args: argparse.Namespace, meta: dict[str, Any]) -> int:
+    t0 = time.monotonic()
+    rc = 1
+    status = "FAIL"
+    error: str | None = None
+    orig_save = train._save_m3e2_checkpoint
+
+    def _wrapped_save(path: Path, stack: dict[str, Any], replay: Any, **kwargs: Any):
+        result = orig_save(path, stack, replay, **kwargs)
+        try:
+            sha = train.compute_sha256(Path(path))
+            it = kwargs.get("iteration")
+            if it is None:
+                raise RuntimeError("missing iteration kwarg in checkpoint save")
+            RL.record_training_checkpoint(
+                Path(meta["budget_ledger"]),
+                meta["launch_id"],
+                checkpoint_path=Path(path),
+                sha256=sha,
+                iteration=int(it),
+                config_sha256=str(kwargs.get("cfg_sha", M3E3_CFG_SHA)),
+                contract_sha256=str(kwargs.get("contract_sha", train.compute_sha256(args.contract))),
+            )
+        except Exception as exc:
+            raise RuntimeError(f"BUDGET_LEDGER_CHECKPOINT_RECORD_FAILED: {type(exc).__name__}: {exc}") from exc
+        return result
+
+    def _progress(it: int, wall_s: float, iter_duration_s: float) -> None:
+        RL.update_training_progress(
+            Path(meta["budget_ledger"]),
+            meta["launch_id"],
+            iteration=int(it),
+            wall_s=float(wall_s),
+            iter_duration_s=float(iter_duration_s),
+        )
+
+    train._save_m3e2_checkpoint = _wrapped_save
+    try:
+        try:
+            rc = train._run_live_gpu(
+                args.config,
+                args.contract,
+                None,
+                meta["out_dir"],
+                101,
+                meta["resume_path"],
+                float(meta["safe_train_wall_s"]),
+                False,
+                prior_ledger_path=None,
+                progress_callback=_progress,
+            )
+            summary_p = Path(meta["out_dir"]) / "m3e2_train_summary.json"
+            if summary_p.is_file():
+                summary = json.loads(summary_p.read_text(encoding="utf-8"))
+                status = str(summary.get("status", "FAIL"))
+            else:
+                status = "COMPLETE" if rc == 0 else "FAIL"
+            if rc != 0 and status == "COMPLETE":
+                status = "FAIL"
+        except Exception as exc:
+            rc = 1
+            status = "FAIL"
+            error = f"{type(exc).__name__}: {exc}"
+            print(f"TRAINING_FAILED: {error}", file=sys.stderr)
+        finally:
+            train._save_m3e2_checkpoint = orig_save
+    finally:
+        wall_s = time.monotonic() - t0
+        try:
+            finalized = _finalize_live_training(
+                meta, status=status, rc=rc, wall_s=wall_s, error=error
+            )
+            ledger_totals = finalized.get("totals", {})
+        except Exception as exc:
+            print(f"BUDGET_LEDGER_FINALIZE_FAILED: {type(exc).__name__}: {exc}", file=sys.stderr)
+            ledger_totals = {}
+        print(json.dumps({
+            "status": status,
+            "rc": int(rc),
+            "script_wall_s": round(wall_s, 3),
+            "launch_id": meta["launch_id"],
+            "budget_ledger": meta["budget_ledger"],
+            "budget_totals": {
+                k: ledger_totals.get(k)
+                for k in ("gpu_launches", "env_steps_train", "outer_wall_s", "wm_updates", "actor_updates", "critic_mb_steps")
+            },
+        }, ensure_ascii=False))
+    return int(rc)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -258,14 +473,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--config", type=Path, default=M3E3_CFG_PATH)
     ap.add_argument("--contract", type=Path, default=M3E3_CONTRACT_PATH)
     ap.add_argument("--out-dir", type=Path, default=TRAINING_ROOT / "runs" / "m3e3_train")
+    ap.add_argument("--budget-ledger", type=Path, default=RL.DEFAULT_BUDGET_LEDGER)
     ap.add_argument("--resume", type=Path, default=None)
-    ap.add_argument("--prior-ledger", type=Path, default=None)
+    ap.add_argument("--prior-ledger", type=Path, default=None, help="Deprecated; may only alias <out-dir>/campaign_ledger.json on resume.")
     ap.add_argument("--seed", type=int, default=101)
     ap.add_argument("--max-train-wall-s", type=float, default=720.0)
     ap.add_argument("--watchdog-wall-s", type=float, default=750.0)
     ap.add_argument("--grace-exit-margin-s", type=float, default=25.0)
     ap.add_argument("--max-consec-cooldowns", type=int, default=6)
-    ap.add_argument("--run-post-train-diagnostics", action="store_true")
     ap.add_argument("--inject-gate-fault", action="store_true", help="CPU-mock-only gate fault injection.")
     args = ap.parse_args(argv)
 
@@ -301,24 +516,11 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(summary, indent=2, ensure_ascii=False))
             return 0
         try:
-            meta = _check_live_launch(args, contract)
-        except PermissionError as exc:
+            meta = _prepare_live_launch(args, contract)
+        except (PermissionError, RL.BudgetCapExceeded) as exc:
             print(f"LAUNCH_BLOCKED: {exc}", file=sys.stderr)
             return 3
-        t0 = time.monotonic()
-        rc = train._run_live_gpu(
-            args.config,
-            args.contract,
-            None,
-            args.out_dir,
-            101,
-            args.resume,
-            float(meta["safe_train_wall_s"]),
-            bool(args.run_post_train_diagnostics),
-            prior_ledger_path=args.prior_ledger,
-        )
-        print(json.dumps({"status": "EXIT", "rc": int(rc), "script_wall_s": round(time.monotonic() - t0, 3)}))
-        return int(rc)
+        return _execute_live_launch(args, meta)
 
 
 if __name__ == "__main__":

@@ -97,24 +97,51 @@ checkpoint contents and resume invariants are preserved from the frozen source.
    avoid importing unrelated tasks; the local `supermimic_d1.robots.w0_robot` asset path and
    `sm_native_5d.rewards.DEFAULT_W0_XML` point to the repository MJCF asset.
 6. **Evaluation wrappers:** standalone E1/E2/E3 scripts replace private ledger/auth/Watchdog gates
-   with direct provenance checks (config/checkpoint/actor SHA-256 and strict state-dict loading).
-   E1 reuses the frozen `m3a_diagnostics` / 200 Hz sensor / L2-L3-L4 protocol (119,232 steps). E2
-   reproduces the 5 × 62 s pure-BASE hold protocol (15,500 steps). E3 reproduces the 26-scenario ×
-   4-env PhysX protocol (28,000 steps) + 8-env 62 s holds (24,800 steps) on the deployment PhysX
-   play environment with the same USD/actuators/friction/59D interface and the exact Pure-5D v2
-   trajectory gates (`eval_matrix_5d*.py` trimmed to the internal-validation protocol; historical
-   replay and final-test matrix builders excluded). The recorded GPU evaluation used a larger
-   private `isaac_worker_v2` wrapper; cross-engine E3 GPU parity of the standalone wrapper is
-   therefore **NOT_RUN** in this construction round and must be validated before claiming fresh
-   GPU reproduction.
-7. **Excluded material:** auxiliary stationkeeping/D_VIO controllers, manipulator-arm research, M4
+   with explicit provenance modes and incremental accounting. E1 reuses the frozen `m3a_diagnostics`
+   / 200 Hz sensor / L2-L3-L4 protocol (119,232 steps). E2 reproduces the 5 × 62 s pure-BASE hold
+   protocol (15,500 steps). E3 reproduces the 26-scenario × 4-env PhysX protocol (28,000 steps) +
+   8-env 62 s holds (24,800 steps) on the deployment PhysX play environment with the same
+   USD/actuators/friction/59D interface and the exact Pure-5D v2 trajectory gates
+   (`eval_matrix_5d*.py` trimmed to the internal-validation protocol; historical replay and
+   final-test matrix builders excluded). The recorded GPU evaluation used a larger private
+   `isaac_worker_v2` wrapper; cross-engine E3 GPU parity of the standalone wrapper is therefore
+   **NOT_RUN** and must be validated before claiming fresh GPU reproduction.
+7. **Budget ledger, wall protection, E3 status/accounting:** private unified ledgers were replaced
+   by public `repro_ledger.py` (`runs/m3e3_repro_budget_ledger.json` default, file-locked): separate
+   training/evaluation buckets; 3 training launches / 1,960,000 env steps / 1050 s and 3 eval
+   launches / 195,000 env steps / 360 s cumulative caps; planned evaluation is 187,532 env steps
+   (E1 119,232 + E2 15,500 + E3 52,800). Failed/interrupted stages retain incremental consumption;
+   reusing a new out-dir does not reset the ledger; duplicate E1 is blocked by caps and the public
+   training launcher has no in-process E1 diagnostics flag. E3 writes final run status exactly once
+   in accounting finalization (COMPLETE is not overwritten), preserves per-stage consumed steps on
+   wall interruption/exception/cleanup, and charges every control step before stepping. E1/E2/E3
+   `--max-eval-wall-s` is a script soft deadline leaving 10 s (E1/E2) or 12 s (E3) cleanup reserve;
+   external Watchdog/thermal hard stop is a separate operator responsibility, not implemented by
+   the scripts. Training hard-stop reconciliation conservatively charges completed progress + one
+   uncertain iteration and last wall + `max(1 s, 2 × last iter duration)`; resume binding requires
+   checkpoint SHA/iteration/config/contract/run-dir match in the ledger and re-verifies dual CUDA
+   Graph capture + `>=2` consecutive steady replays in the new process (12-iteration window,
+   `>=7` iterations remaining).
+8. **Evaluation provenance modes:** frozen public v1.0.0 reference evaluation requires fixed actor
+   SHA `cf28b56a…` (and fixed checkpoint SHA `3acdcc75…` when checkpoint is supplied); retrained
+   evaluation requires `--train-summary` with `status=COMPLETE`, `last_iter=1800`, `seed=101`,
+   stage, `random_scratch`, config/contract SHA plus final checkpoint SHA and exported actor SHA
+   binding. Retrained weights need not match historical bytes; checkpoint/actor files are
+   SHA-verified before `torch.load`.
+9. **Excluded material:** auxiliary stationkeeping/D_VIO controllers, manipulator-arm research, M4
    experiments, historical scripts/ledgers/checkpoints/replay buffers, private authorization tokens
    and the sealed held-out test matrix are intentionally not included.
 
 ## Reference results / boundary
 
-Public reference metrics from the recorded single-seed run are in `training/reference_metrics.json`
-and summarized in `TRAINING.md` / `TRAINING.zh-CN.md`. They are historical reference values, not
-results of a fresh GPU retrain. the sealed held-out test matrix remains sealed/NOT_RUN, the 320 N hard gate
-is not passed globally, chassis qualification remains HOLD, and no hardware deployment permission is
-granted.
+Public reference metrics from the recorded single-seed lineage (seed=101, including one thermal-stop
+resume) are in `training/reference_metrics.json` and summarized in `TRAINING.md` /
+`TRAINING.zh-CN.md`. They are historical reference values, not results of a fresh GPU retrain.
+320 N contact gate: all five mjlab holds peak 360–381 N (>320 N), PhysX holds 287–313 N, PhysX
+contact-force gate 18/26 and overall pass 16/26; survival/localization/contact-safety are separate
+claims. Paired CPU L2 claims follow `ERR-M3E3-CPU-01..04` (partial source/state-distribution
+dependence only; legacy invalid slices suspended). Scope is DR=0, nominal COM and friction; EE_0.5m
+is a virtual reference point, not measured manipulator end-effector. The sealed held-out test
+matrix remains sealed/NOT_RUN, chassis qualification remains HOLD, and no hardware deployment
+permission is granted. `main` contains this source candidate but v1.1.0 is not formally released
+(no v1.1.0 tag/Release); CPU preflight/mock PASS is not a real GPU reproduction.

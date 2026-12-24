@@ -15,3 +15,5 @@ The deployment package has no runtime dependency on a training framework, differ
 model, optimizer, replay buffer, or the original research repository. The optional `training/`
 directory vendors its own minimal SuperMimic/DynaMimic closure and uses
 `environment/requirements-train.txt` (training, E1, E2) or `requirements-physx.txt` (E3).
+CPU-only verification for the training closure: `bash training/verify_cpu.sh`; live runs share the
+cumulative budget ledger `runs/m3e3_repro_budget_ledger.json` (created only on live runs).

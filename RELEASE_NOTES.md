@@ -1,13 +1,21 @@
 # Unreleased construction candidate — v1.1.0 training reproduction closure
 
-Not published; v1.0.0 remains the current public release. This candidate adds the isolated
-`training/` closure (official DynaMimic fixed-commit subset + license, D1 dynamics/COMFix/WM-V1,
-full reward/curriculum, joint training loop, CUDA Graph fixes, checkpoint/resume, standalone E1/E2/E3
-evaluation entries, bilingual `TRAINING.md`/`TRAINING.zh-CN.md`, dependency locks and public
-reference metrics) without changing the deployment runtime surface, frozen deploy actor/config or
-v1.0.0 public release assets. CPU preflight, CPU mock training regression, evaluation preflights and
-release hygiene passed in isolation; full GPU retrain/evaluation are `NOT_RUN`; publication is
-pending authorization.
+Main contains the source candidate, but **v1.1.0 is not formally released** (no `v1.1.0` tag or
+Release); v1.0.0 remains the current public release with its tag/Release preserved. This candidate
+adds the isolated `training/` closure (official DynaMimic fixed-commit subset + license, D1
+dynamics/COMFix/WM-V1, full reward/curriculum, joint training loop, CUDA Graph fixes,
+checkpoint/resume, standalone E1/E2/E3 evaluation entries, bilingual
+`TRAINING.md`/`TRAINING.zh-CN.md`, dependency locks and public reference metrics) without changing
+the deployment runtime surface, frozen deploy actor/config or v1.0.0 public release assets.
+Supervisor remediation R1-R6: E3 status/incremental accounting on completion/interruption/exception/
+cleanup, script soft wall deadlines with cleanup reserves (external Watchdog hard stop remains
+separate), public cumulative budget ledger (training/evaluation separated; full evaluation plan
+187,532 <= 195,000 env steps), conservative hard-stop accounting and resume graph revalidation,
+two-mode evaluation provenance (frozen public reference vs COMPLETED-summary-bound retrained), and
+corrected bilingual claim boundaries (320 N, single seed=101 lineage, errata, scope, E3 wrapper GPU
+equivalence NOT_RUN). CPU preflight, CPU mock regression, CPU remediation regression and evaluation
+preflights pass; full GPU retrain/evaluation remain `NOT_RUN`; publication is pending authorization.
+License remains Apache-2.0 (not MIT/MIT-NC).
 
 # Release v1.0.0 — D1 Policy M3E-3 (DynaMimic-D1 COMFix+WM-V1)
 

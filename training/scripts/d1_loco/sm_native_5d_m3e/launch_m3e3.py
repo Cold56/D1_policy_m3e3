@@ -159,6 +159,9 @@ def comfix_launch_entry(
 
         def _hooked_write_ledger(out_dir: Path, contract: dict[str, Any], m3e2_run: dict[str, Any]) -> dict[str, Any]:
             res = orig_write_ledger(out_dir, contract, m3e2_run)
+            gate_state = getattr(train, "_RESUME_GATE_STATE", {})
+            if gate_state.get("resume") and not gate_state.get("verified"):
+                return res
             cur_steps = int(m3e2_run.get("real_env_steps_train", 0))
             if live["start_steps"] is None:
                 live["start_steps"] = cur_steps

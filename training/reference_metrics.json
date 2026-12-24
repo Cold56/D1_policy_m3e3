@@ -9,8 +9,8 @@
   "contract_sha256_recorded": "016608c8d703f83225c3886e930ae3a9355d8f66e3fb2cb151f12d019d02d1e6",
   "reference_checkpoint_sha256": "3acdcc7567eba6108fb913c219f85e8fc3fd66639f8c5d90d6e555c63b220487",
   "reference_actor_deploy_sha256": "cf28b56adeb8a78330e4967d961ed61735c8f5d70209eab9778ecd95c8bac12a",
-  "source": "Recorded single-seed M3E-3 research run (seed 101); values copied from the M3E-3 unified report. Standalone GPU reproduction was NOT_RUN during the v1.1.0 construction round.",
-  "disclaimer": "Single seed (101); no statistical generality or multi-seed confidence interval is claimed. Reference run used the private research governance/ledger/watchdog setup; the standalone package removes governance-only gates while preserving training/evaluation math and protocol. GPU hardware and CUDA non-determinism may produce small numeric differences.",
+  "source": "Recorded single-seed M3E-3 research run (seed=101, single training lineage including one thermal-stop resume); values copied from the M3E-3 unified report and corrected by the Supervisor remediation claim boundaries. Standalone GPU reproduction is NOT_RUN; CPU preflight/mock PASS is not a real GPU reproduction.",
+  "disclaimer": "Single seed=101 single training lineage including the thermal-stop resume; no statistical generality or multi-seed confidence interval is claimed. The reference run used private research governance/ledger/watchdog setup; the standalone package removes governance-only gates and adds public cumulative accounting while preserving training/evaluation math and protocol. GPU/CUDA/driver nondeterminism may produce numeric differences. main publishes source but v1.1.0 is not formally released.",
   "training_resources_reference": {
     "planned_train_env_steps": 1843200,
     "planned_train_physics_substeps": 7372800,
@@ -635,5 +635,25 @@
       "real_hardware_runs": 0,
       "multi_seed_claim": false
     }
+  },
+  "claim_boundaries": {
+    "contact_force_320n": {
+      "mjlab_62s_holds": "All five holds have peak Fz 360-381 N (>320 N; COMFix 218-230 N).",
+      "physx_62s_holds": "Peak Fz 287-313 N (<=320 N).",
+      "dynamic_events": "Event rate vs COMFix fell 19.8% (mjlab) / 13.7% (PhysX), while peak Fz increased 39.6% (609.4->850.9 N) / 7.9% (827.5->892.9 N).",
+      "physx_26sc": "Contact-force/fz<=320N gate 18/26; overall pass 16/26; 0 falls and 0 non-wheel support are separate claims.",
+      "separation_rule": "Survival (nw_max=0.0 N), position-localization precision and contact-safety qualification must be reported separately; 320 N gate remains unmet and chassis qualification HOLD."
+    },
+    "single_seed_lineage": "Single seed=101 training lineage including one thermal-stop resume (launch 1 emergency stop at CPU 100 C, resumed from iter 400); no multi-seed or statistical-generality claim.",
+    "paired_cpu_errata": {
+      "reference": "ERR-M3E3-CPU-01..04 (m3e3_cpu_audit_errata_index.json); no M4 code or unpublished material published here.",
+      "withdrawn_claim": "Each WM best on its own state set / strong on-policy distribution adaptation.",
+      "supported_statement": "Only partial source/state-distribution dependence: COMFix better on Set A in w_b all horizons and v_b only H4; M3E-3 better on Set B in v_b and w_b across horizons.",
+      "legacy_suspended": "Legacy paired CPU wheel slice [3,7,11,15], z/v_b columns, key4 rows and scenario-command/discount readings are invalid and suspended."
+    },
+    "l3_scope": "Policy-specific L3 FD comparisons are not globally ordered: eps=0.05 track_b1 H1 rg_cos 0.5720->0.7906 and wheel4_cos 0.1286->0.7349 improve, while track_a H1/H4 rg_cos/wheel4_cos are lower; eps=0.005 track_b1 wheel4_cos lower at H1/H4/H8 but higher at H12, rg_cos lower H1/H4 and higher H8/H12, sj_cos lower only H8; track_b2 eps=0.05 H8/H12 sj_cos/wheel4_cos lower and H12 rg_cos lower.",
+    "applicability": "DR=0, nominal COM and nominal friction 1.0 only; EE_0.5m is a virtual reference-point metric, not a measured manipulator end-effector; no complex-terrain, manipulator-arm or real-hardware generalization is claimed.",
+    "thermal_boundary": "Recorded 100 C event was an emergency protection stop, not a recommended operating temperature; standalone scripts implement soft wall deadlines with cleanup reserve, not external Watchdog hard stop.",
+    "release_status": "main contains the source candidate but v1.1.0 is not formally released (no v1.1.0 tag/Release); v1.0.0 tag/Release unchanged; CPU mock/preflight PASS != real GPU reproduction success; GPU retrain/eval and standalone E3 wrapper GPU parity are NOT_RUN."
   }
 }

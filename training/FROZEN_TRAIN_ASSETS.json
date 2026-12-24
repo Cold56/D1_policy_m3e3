@@ -1,12 +1,12 @@
 {
   "schema": "d1-m3e3-standalone-training-assets-v1",
   "algorithm": "sha256",
-  "file_count": 93,
+  "file_count": 94,
   "root": "training",
   "files": {
     "PROVENANCE.md": {
-      "sha256": "26183c2618185e0f10c32b987386b0ee2eec44e8ceb03125038c6226349fa526",
-      "size_bytes": 9230
+      "sha256": "327d53660b04a7d8c7a0970ad0f83be7ea6bed710edb8fb4886dd652d5362a1b",
+      "size_bytes": 11807
     },
     "THIRD_PARTY_NOTICES.md": {
       "sha256": "557de6ebe3f4be313b59d2bbee40ac4d2b6f0ef2fe9c4e573d6f12ae2dec6641",
@@ -33,8 +33,8 @@
       "size_bytes": 11352
     },
     "reference_metrics.json": {
-      "sha256": "283a3e5644653c0c3a50844ce95d276064875e5ee833ce1fae0b71ec762fb6bd",
-      "size_bytes": 13562
+      "sha256": "b6def2a5ecbd97ba742c60550417e61616492e0a9a94f1f052a42a157425be19",
+      "size_bytes": 16529
     },
     "scripts/__init__.py": {
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -157,28 +157,32 @@
       "size_bytes": 19009
     },
     "scripts/d1_loco/sm_native_5d_m3e/eval_builtin_diag.py": {
-      "sha256": "e9c4b0adb7a4968ff3392d9d3426ee924db1aafe11fa5217f245f34b6864b601",
-      "size_bytes": 11672
+      "sha256": "5a47c63bc14196925bd7bfbb47d485777a284ac3ae20393539b51371b80121b7",
+      "size_bytes": 14704
     },
     "scripts/d1_loco/sm_native_5d_m3e/eval_common.py": {
-      "sha256": "6f07a408c7fe7a903ef1c3e08006782a641646e96a857f90fb7f3e2db1443a45",
-      "size_bytes": 5090
+      "sha256": "a0d51fc6a8a9a4ded64a847f69a75da0fa0750ce2c792dfe88792a8e42963e3c",
+      "size_bytes": 19975
     },
     "scripts/d1_loco/sm_native_5d_m3e/eval_metrics.py": {
       "sha256": "b72c79681627889b7ec7b79ba5cf7ce34bb11e064927a9ddb9febf92695bec04",
       "size_bytes": 10841
     },
     "scripts/d1_loco/sm_native_5d_m3e/eval_mjlab_holds.py": {
-      "sha256": "f9a6f2a5bb2a94ce1532434ea243720c248e97c6124e17482b9d25bd4dd66cf1",
-      "size_bytes": 19494
+      "sha256": "9c095f8d41643f43569f2b8a67d1d4de3ee02393dc9b91f857d5d1a0e951f6d0",
+      "size_bytes": 22789
     },
     "scripts/d1_loco/sm_native_5d_m3e/eval_physx.py": {
-      "sha256": "a49c16ea07cc88094db43e14c29416c1deb492fc49fee6bb53178bc8e1b35493",
-      "size_bytes": 32455
+      "sha256": "292d6f881e27acc6b92c92c5d77cfdd068b4c8059900e6f7e193adc30747b1ac",
+      "size_bytes": 36457
     },
     "scripts/d1_loco/sm_native_5d_m3e/launch_m3e3.py": {
-      "sha256": "cad324324810bbb83bc7c461c8454804c5cee6d2912279bd3561889c34264ffe",
-      "size_bytes": 11046
+      "sha256": "e8bdc1ae2d62c38ed360134443cea9ec7bf4e4a7011acd8a14d74a1ad657c4b4",
+      "size_bytes": 11215
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/repro_ledger.py": {
+      "sha256": "3cbcab658a2d598b27b45feb6cfaad1a11ab1bb91d84e6a17d40f3970acea518",
+      "size_bytes": 39173
     },
     "scripts/d1_loco/sm_native_5d_m3e/run_m3e2_graph.py": {
       "sha256": "208514e641c02c9071268c1997186d0efa43b1aa777a8cc96d44485f57c95802",
@@ -189,12 +193,12 @@
       "size_bytes": 3471
     },
     "scripts/d1_loco/sm_native_5d_m3e/run_m3e2_train.py": {
-      "sha256": "830a546d25e15abb177cba165265f548c203f42fda477059320841860df97c4d",
-      "size_bytes": 59310
+      "sha256": "33fa10c97925b9cf0e12cd69783627e2a7e3bffd90e9a13c453ff544a04e7870",
+      "size_bytes": 64747
     },
     "scripts/d1_loco/sm_native_5d_m3e/run_m3e3_comfix_wmv1_graph_launch.py": {
-      "sha256": "fdf6316011e0cc0b13d3e0e756c898aa630bd1fc9821e97ad4854b57976dbebb",
-      "size_bytes": 16055
+      "sha256": "90979c421e4092fd560f9e0f5cd5d4e42be669f9b49e7fd9bd766441f28c8056",
+      "size_bytes": 24284
     },
     "supermimic_d1/src/supermimic_d1/__init__.py": {
       "sha256": "dc6204e2b4cb78d595a218ca54f530b407057eab3fec74f64d8d3ddaf7d837cc",
@@ -373,8 +377,8 @@
       "size_bytes": 4296
     },
     "verify_cpu.sh": {
-      "sha256": "4cfc48b7f60a1f5d1e56cc748494d9ea461483051bfad40b9d3eb19f8c38ac90",
-      "size_bytes": 485
+      "sha256": "fad9fca72b3418fefd9360de17e6d715f49708a69d9d59f73220e07e60fe3a19",
+      "size_bytes": 544
     }
   }
 }

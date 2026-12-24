@@ -49,6 +49,7 @@ REQUIRED_PATHS = (
     "tests/test_cpu_parity.py",
     "tests/test_release_hygiene.py",
     "tests/test_training_cpu_regression.py",
+    "tests/test_supervisor_remediation_cpu.py",
     "tests/golden_actor_parity.json",
     "tests/golden_runtime_parity.json",
     "scripts/run_mjlab.sh",
@@ -77,6 +78,7 @@ REQUIRED_PATHS = (
     "training/scripts/d1_loco/sm_native_5d_m3e/eval_builtin_diag.py",
     "training/scripts/d1_loco/sm_native_5d_m3e/eval_mjlab_holds.py",
     "training/scripts/d1_loco/sm_native_5d_m3e/eval_physx.py",
+    "training/scripts/d1_loco/sm_native_5d_m3e/repro_ledger.py",
     "training/third_party/dynamimic_official/LICENSE",
     "training/third_party/dynamimic_official/supermimic/src/supermimic/learners/atomic_optimizer.py",
     "training/third_party/dynamimic_official/supermimic/src/supermimic/phys_backend/matrix_ops.py",
@@ -270,16 +272,39 @@ def main() -> int:
     for token in (
         "NOT_RUN", "random_scratch", "seed=101", "1800", "1024", "1,843,200", "6,144 MiB",
         "500", "1100", "16–19", "21–22", "Apache-2.0", "Known limitations",
-        "single seed", "320 N", "HOLD",
+        "Single training lineage", "320 N", "HOLD", "19.8", "13.7", "39.6", "7.9",
+        "18/26", "16/26", "ERR-M3E3-CPU", "100 °C", "soft deadline", "cleanup reserve",
+        "187,532", "195,000", "repro_budget_ledger", "COMPLETE", "retrained",
     ):
         if token not in train_en:
             raise AssertionError(f"TRAINING.md missing required token: {token}")
     for token in (
         "NOT_RUN", "random_scratch", "种子", "101", "1800", "1024", "1,843,200", "6,144 MiB",
-        "500", "1100", "16–19", "21–22", "Apache-2.0", "已知局限", "单种子", "320 N", "HOLD",
+        "500", "1100", "16–19", "21–22", "Apache-2.0", "已知局限", "单条训练谱系", "320 N", "HOLD",
+        "19.8", "13.7", "39.6", "7.9", "18/26", "16/26", "ERR-M3E3-CPU", "100 °C",
+        "软截止", "清理裕度", "187,532", "195,000", "repro_budget_ledger", "COMPLETE", "重训",
     ):
         if token not in train_zh:
             raise AssertionError(f"TRAINING.zh-CN.md missing required token: {token}")
+    ref_metrics = json.loads((REPO_ROOT / "training/reference_metrics.json").read_text(encoding="utf-8"))
+    cb = ref_metrics.get("claim_boundaries", {})
+    for key in ("contact_force_320n", "single_seed_lineage", "paired_cpu_errata", "l3_scope",
+                "applicability", "thermal_boundary", "release_status"):
+        if key not in cb:
+            raise AssertionError(f"reference_metrics.json claim_boundaries missing {key}")
+    cb_text = json.dumps(cb, ensure_ascii=False)
+    for token in ("360-381", "19.8", "13.7", "39.6", "7.9", "18/26", "16/26",
+                  "partial source/state-distribution", "NOT_RUN"):
+        if token not in cb_text:
+            raise AssertionError(f"reference_metrics.json claim_boundaries missing {token}")
+    for p_rel in ("README.md", "README.zh-CN.md", "TRAINING.md", "TRAINING.zh-CN.md",
+                  "PROVENANCE.md", "RELEASE_NOTES.md", "training/PROVENANCE.md",
+                  "training/reference_metrics.json"):
+        body = (REPO_ROOT / p_rel).read_text(encoding="utf-8")
+        if "small numeric differences" in body:
+            raise AssertionError(f"unverified 'small numeric differences' wording in {p_rel}")
+    if "main contains the source candidate" not in (REPO_ROOT / "RELEASE_NOTES.md").read_text(encoding="utf-8").lower():
+        raise AssertionError("RELEASE_NOTES.md missing main-contains-source / not-formally-released status")
     for lf in (
         "LICENSE",
         "licenses/Dynamimic-LICENSE-Apache-2.0.txt",

@@ -46,6 +46,7 @@ from scripts.d1_loco.sm_native_5d.interface import (  # noqa: E402
     w0_wheel_torque_sm,
 )
 from scripts.d1_loco.sm_native_5d_m3e import eval_common as EC  # noqa: E402
+from scripts.d1_loco.sm_native_5d_m3e import repro_ledger as RL  # noqa: E402
 from scripts.d1_loco.sm_native_5d_m3e.eval_metrics import (  # noqa: E402
     HOLD_STEPS,
     build_hold_schedules,
@@ -55,6 +56,7 @@ from scripts.d1_loco.sm_native_5d_m3e.launch_m3e3 import M3E3_CFG_SHA  # noqa: E
 
 WHEEL_NAMES = ("FL", "FR", "RL", "RR")
 HOLD_STEPS = 3100
+E2_CLEANUP_RESERVE_S = 10.0
 
 
 def _wheel_tilt_deg_from_quat_wxyz(q_wxyz: np.ndarray) -> np.ndarray:
@@ -69,8 +71,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--actor-deploy", type=Path, default=EC.DEFAULT_DEPLOY_ACTOR)
     ap.add_argument("--expected-actor-sha", type=str, default=None)
     ap.add_argument("--train-summary", type=Path, default=None)
+    ap.add_argument("--checkpoint", type=Path, default=None, help="Bound final checkpoint for retrained provenance")
     ap.add_argument("--cfg", type=Path, default=EC.DEFAULT_CFG)
     ap.add_argument("--contract", type=Path, default=EC.DEFAULT_CONTRACT)
+    ap.add_argument("--budget-ledger", type=Path, default=RL.DEFAULT_BUDGET_LEDGER)
     ap.add_argument("--out-dir", type=Path, required=True)
     ap.add_argument("--max-eval-wall-s", type=float, default=150.0)
     ap.add_argument("--seed", type=int, default=101)
@@ -79,22 +83,31 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     try:
+        wall_budget_info = RL.EvalWallBudget.validate_only(args.max_eval_wall_s, E2_CLEANUP_RESERVE_S)
+    except ValueError as exc:
+        print(f"INVALID_WALL_BUDGET: {exc}", file=sys.stderr)
+        return 2
+    try:
         cfg_sha = compute_sha256(args.cfg)
         if cfg_sha != M3E3_CFG_SHA:
             raise ValueError(f"CONFIG_SHA_MISMATCH: expected {M3E3_CFG_SHA}, got {cfg_sha}")
+        contract = json.loads(args.contract.read_text(encoding="utf-8"))
+        if contract.get("config_file_sha256") != cfg_sha:
+            raise ValueError("CONTRACT_CONFIG_SHA_MISMATCH")
+        contract_sha = compute_sha256(args.contract)
         prov = EC.verify_actor_file(
             args.actor_deploy,
             expected_sha=args.expected_actor_sha,
             train_summary=args.train_summary,
-            expected_cfg_sha=M3E3_CFG_SHA,
+            expected_cfg_sha=cfg_sha,
+            expected_contract_sha=contract_sha if args.train_summary is not None else None,
+            checkpoint=args.checkpoint,
         )
     except Exception as exc:
-        print(f"PROVENANCE_BLOCKED: {exc}", file=sys.stderr)
+        print(f"PROVENANCE_BLOCKED: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 3
 
     cfg = json.loads(args.cfg.read_text(encoding="utf-8"))
-    contract = json.loads(args.contract.read_text(encoding="utf-8"))
-    contract_sha = compute_sha256(args.contract)
     hold_scs = build_hold_schedules(HOLD_STEPS)
     n_hold = len(hold_scs)
     planned_steps = n_hold * HOLD_STEPS
@@ -124,9 +137,13 @@ def main(argv: list[str] | None = None) -> int:
             "outer_loop_enabled": False,
             "wheel_lock_enabled": False,
             "provenance": prov,
+            "reference_metrics_applicable": bool(prov["reference_metrics_applicable"]),
+            "retrained_weights_may_differ_from_reference": bool(prov["retrained_weights_may_differ_from_reference"]),
             "actor_sha256": actor_sha,
             "cfg_sha256": cfg_sha,
             "contract_sha256": contract_sha,
+            "wall_budget": wall_budget_info,
+            "budget_ledger_default": str(RL.DEFAULT_BUDGET_LEDGER.relative_to(EC.REPO_ROOT)),
             "hold_scenarios": [s["name"] for s in hold_scs],
             "planned_env_steps": planned_steps,
             "planned_padding_env_steps": 0,
@@ -139,10 +156,29 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    t0 = time.monotonic()
-    deadline = t0 + max(20.0, float(args.max_eval_wall_s) - 10.0)
+    accounting = RL.EvalRunAccounting(
+        role="eval_mjlab_holds",
+        out_dir=args.out_dir,
+        ledger_path=args.budget_ledger,
+        contract=contract,
+        planned_steps=planned_steps,
+        max_eval_wall_s=args.max_eval_wall_s,
+        cleanup_reserve_s=E2_CLEANUP_RESERVE_S,
+        state_filename="mjlab_holds_run_state.json",
+    )
+    try:
+        accounting.begin()
+    except RL.BudgetCapExceeded as exc:
+        print(f"BUDGET_BLOCKED: {exc}", file=sys.stderr)
+        accounting.finalize(status="BUDGET_BLOCKED", error=str(exc))
+        return 3
+    budget = accounting.wall_budget
     hold_steps_charged = 0
     status = "ERROR"
+    error_text: str | None = None
+    cleanup_info: dict[str, Any] = {"cleanup_ok": True, "errors": []}
+    env_closed = False
+    base_env: Any = None
 
     from mjlab.envs import ManagerBasedRlEnv  # noqa: PLC0415
     from mjlab.rl import RslRlVecEnvWrapper  # noqa: PLC0415
@@ -271,8 +307,9 @@ def main(argv: list[str] | None = None) -> int:
         env.reset()
         try:
             for t in range(HOLD_STEPS):
-                if t % 50 == 0 and time.monotonic() >= deadline:
-                    raise RuntimeError("MJLAB_M3E3_HOLDS_WALL_RESERVE")
+                budget.check(where="mjlab_holds")
+                accounting.charge(n_hold, "mjlab_holds")
+                hold_steps_charged += n_hold
                 cmd_t = torch.from_numpy(cmd_log[t]).to(device="cuda:0", dtype=torch.float32)
                 cmd_term.time_left.fill_(1e9)
                 cmd_term._command.copy_(cmd_t)
@@ -291,7 +328,6 @@ def main(argv: list[str] | None = None) -> int:
                 sub_buf["active"] = True
                 env.step(act_sm)
                 sub_buf["active"] = False
-                hold_steps_charged += n_hold
 
                 pos_log[t] = (robot.data.root_link_pos_w - origins).detach().cpu().numpy()
                 quat_log[t] = robot.data.root_link_quat_w.detach().cpu().numpy()
@@ -340,7 +376,12 @@ def main(argv: list[str] | None = None) -> int:
                     renderer.close()
                 except Exception:
                     pass
-            env.close()
+            try:
+                env.close()
+                env_closed = True
+            except Exception as exc:
+                cleanup_info["errors"].append(f"env.close: {type(exc).__name__}: {exc}")
+                cleanup_info["cleanup_ok"] = False
 
         hold_results = []
         for i, sc in enumerate(hold_scs):
@@ -407,6 +448,9 @@ def main(argv: list[str] | None = None) -> int:
                 "outer_loop_enabled": False,
                 "wheel_lock_enabled": False,
                 "provenance": prov,
+                "provenance_kind": prov["kind"],
+                "reference_metrics_applicable": bool(prov["reference_metrics_applicable"]),
+                "retrained_weights_may_differ_from_reference": bool(prov["retrained_weights_may_differ_from_reference"]),
                 "actor_deploy_sha256": actor_sha,
                 "env_steps": hold_steps_charged,
                 "effective_hold_window_s": "t=2.0s->62.0s (60.0s)",
@@ -417,15 +461,40 @@ def main(argv: list[str] | None = None) -> int:
         )
         status = "COMPLETE"
         return 0
-    except Exception:
+    except RL.EvalWallBudgetExceeded as exc:
+        status = "INTERRUPTED_WALL_BUDGET"
+        error_text = str(exc)
+        EC.atomic_json(args.out_dir / "mjlab_holds_failure.json", {
+            "schema": "d1-m3e3-eval-failure-v1",
+            "status": status,
+            "error": error_text,
+            "failure_kind": "wall_budget",
+            "accounting": accounting.snapshot(),
+        })
+        return 2
+    except Exception as exc:
         status = "FAIL"
-        EC.atomic_json(args.out_dir / "mjlab_holds_failure.json", {"status": "FAIL", "traceback": traceback.format_exc()})
-        raise
+        error_text = f"{type(exc).__name__}: {exc}"
+        EC.atomic_json(args.out_dir / "mjlab_holds_failure.json", {
+            "schema": "d1-m3e3-eval-failure-v1",
+            "status": status,
+            "error": error_text,
+            "failure_kind": "exception",
+            "traceback": traceback.format_exc(),
+            "accounting": accounting.snapshot(),
+        })
+        return 1
     finally:
-        EC.atomic_json(
-            args.out_dir / "mjlab_holds_run_state.json",
-            {"status": status, "wall_s": round(time.monotonic() - t0, 3), "env_steps_eval": hold_steps_charged},
-        )
+        if base_env is not None and not env_closed:
+            try:
+                base_env.close()
+                env_closed = True
+            except Exception as exc:
+                cleanup_info["errors"].append(f"base_env.close: {type(exc).__name__}: {exc}")
+                cleanup_info["cleanup_ok"] = False
+        if status == "COMPLETE" and cleanup_info.get("cleanup_ok") is False:
+            status = "COMPLETE_CLEANUP_ERROR"
+        accounting.finalize(status=status, cleanup=cleanup_info, error=error_text)
 
 
 if __name__ == "__main__":

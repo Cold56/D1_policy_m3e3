@@ -137,6 +137,37 @@ DEFAULT_CONTRACT = TRAINING_ROOT / "configs/d1_loco/sm_native_5d_m3e/m3e3_comfix
 STANDALONE_ASSET_MANIFEST = TRAINING_ROOT / "FROZEN_TRAIN_ASSETS.json"
 CKPT_SCHEMA = "d1-sm-native-5d-m3e2-ckpt-v2"
 EXPECTED_STAGE = "M3E2_DYNAMIMIC_VANILLA_1800_FAIR_COMPARISON"
+RESUME_GRAPH_VERIFY_MAX_ITERS = 12
+RESUME_MIN_REMAINING_ITERS = 7  # 4 warmup + 1 capture + 2 consecutive steady replays
+_RESUME_GATE_STATE: dict[str, Any] = {"resume": False, "verified": False}
+
+
+def resume_graph_gate_ready(
+    wm_cu: Any, pol_cu: Any, min_steady_replays: int = 2
+) -> tuple[bool, dict[str, Any]]:
+    """Check fresh-process dual CUDA Graph capture and consecutive steady replays."""
+    wm_diag = wm_cu.diagnostics()
+    pol_diag = pol_cu.diagnostics()
+    wm_steady = getattr(wm_cu, "steady_replay_count", None)
+    pol_steady = getattr(pol_cu, "steady_replay_count", None)
+    wm_steady_i = int(wm_steady) if wm_steady is not None else -1
+    pol_steady_i = int(pol_steady) if pol_steady is not None else -1
+    timing = {
+        "wm_captured": bool(wm_diag.get("captured")),
+        "pol_captured": bool(pol_diag.get("captured")),
+        "wm_steady_replay_count": wm_steady_i,
+        "pol_steady_replay_count": pol_steady_i,
+        "min_consecutive_steady_replays": int(min_steady_replays),
+        "steady_replay_tracker_available": bool(wm_steady is not None and pol_steady is not None),
+    }
+    ready = (
+        timing["wm_captured"]
+        and timing["pol_captured"]
+        and timing["steady_replay_tracker_available"]
+        and wm_steady_i >= int(min_steady_replays)
+        and pol_steady_i >= int(min_steady_replays)
+    )
+    return ready, timing
 
 
 def _atomic_json_write(payload: dict[str, Any], path: Path) -> str:
@@ -711,6 +742,8 @@ def _run_live_gpu(
     max_train_wall_s: float,
     run_post_train_diagnostics: bool,
     prior_ledger_path: Path | None = None,
+    progress_callback: Any | None = None,
+    resume_graph_verify_max_iters: int = RESUME_GRAPH_VERIFY_MAX_ITERS,
 ) -> int:
     """Live GPU 1,800-iter fair Vanilla DynaMimic-D1 training (strictly fail-closed)."""
     contract = json.loads(contract_path.read_text(encoding="utf-8"))
@@ -735,6 +768,7 @@ def _run_live_gpu(
     from supermimic.sim_context import SimContext
 
     t0 = time.perf_counter()
+    _RESUME_GATE_STATE.update({"resume": bool(resume_path is not None), "verified": False})
     stop_flag = {"requested": False, "reason": None}
 
     def _on_sigterm(signum: int, _frame: Any) -> None:
@@ -906,7 +940,13 @@ def _run_live_gpu(
         obs, _ = env.reset()
         lo, hi = stack["action_limits"]
         jsonl_path = out_dir / "train_metrics.jsonl"
-        gate_passed = (start_iter >= gate_iter)
+        resume_gate_pending = bool(resume_path is not None)
+        resume_gate_result: dict[str, Any] | None = None
+        resume_gate_iter: int | None = None
+        min_steady_replays = int(
+            contract.get("pre_long_training_gate", {}).get("min_consecutive_steady_replays", 2)
+        )
+        gate_passed = False if resume_gate_pending else (start_iter >= gate_iter)
         cooldown_count = 0
         cooldown_cum_s = 0.0
         sparse_bundles_meta: list[dict[str, Any]] = []
@@ -917,6 +957,7 @@ def _run_live_gpu(
 
         try:
             for it in range(start_iter + 1, max_iters + 1):
+                iter_started = time.perf_counter()
                 if stop_flag["requested"]:
                     stop_reason = str(stop_flag["reason"])
                     break
@@ -997,7 +1038,7 @@ def _run_live_gpu(
                     acct["actor_updates"] += pol_nb
                     acct["critic_mb_steps"] += pol_nb * 20
 
-                    if (not gate_passed) and it == gate_iter:
+                    if (not gate_passed) and (not resume_gate_pending) and it == gate_iter:
                         rec_buf = unwrapped._d1_phys_contact_recorder.buffer[:, :, :4, 3]
                         neg_frac = float((rec_buf < -1e-3).float().mean().item())
                         gate_res = run_pre_long_training_gate(
@@ -1010,6 +1051,43 @@ def _run_live_gpu(
                             _atomic_json_write(gate_res, out_dir / "pre_long_training_gate_failure.json")
                             raise RuntimeError("PRE_LONG_TRAINING_GATE_FAILED")
                         gate_passed = True
+
+                    if resume_gate_pending and it > start_iter:
+                        ready, timing = resume_graph_gate_ready(wm_cu, pol_cu, min_steady_replays)
+                        resume_elapsed_iters = int(it - start_iter)
+                        if ready:
+                            rec_buf = unwrapped._d1_phys_contact_recorder.buffer[:, :, :4, 3]
+                            neg_frac = float((rec_buf < -1e-3).float().mean().item())
+                            gate_res = run_pre_long_training_gate(
+                                wm_cu=wm_cu, pol_cu=pol_cu, dyn=stack["dynamics"], rep=rep,
+                                diag_batch=replay.sample(wm_h, min(256, wm_b)), wm_logs=wm_logs, pol_logs=pol_logs,
+                                require_captured=True, vram_limit_mib=float(caps["vram_compute_max_mib"]), wheel_fz_neg_frac=neg_frac,
+                            )
+                            gate_res["resume_verification"] = {
+                                "verified_at_iter": int(it),
+                                "iterations_since_resume": int(resume_elapsed_iters),
+                                **timing,
+                            }
+                            _atomic_json_write(gate_res, out_dir / "resume_graph_gate.json")
+                            resume_gate_result = gate_res
+                            if not gate_res["passed"]:
+                                _atomic_json_write(gate_res, out_dir / "resume_graph_gate_failure.json")
+                                raise RuntimeError("RESUME_GRAPH_GATE_FAILED")
+                            resume_gate_pending = False
+                            resume_gate_iter = int(it)
+                            gate_passed = True
+                            _RESUME_GATE_STATE["verified"] = True
+                        elif resume_elapsed_iters >= int(resume_graph_verify_max_iters):
+                            fail = {
+                                "schema": "d1-m3e3-resume-graph-gate-failure-v1",
+                                "passed": False,
+                                "reason": "RESUME_GRAPH_CAPTURE_OR_STEADY_REPLAY_NOT_VERIFIED",
+                                "iterations_since_resume": int(resume_elapsed_iters),
+                                "max_iters_window": int(resume_graph_verify_max_iters),
+                                **timing,
+                            }
+                            _atomic_json_write(fail, out_dir / "resume_graph_gate_failure.json")
+                            raise RuntimeError("RESUME_GRAPH_GATE_FAILED: capture/steady replay not verified")
 
                     if (it % 10 == 0) or (it <= warmup_steps + 6) or (it == max_iters):
                         dt_i = max(1e-6, time.perf_counter() - t_interval)
@@ -1033,7 +1111,7 @@ def _run_live_gpu(
                             acct["outer_wall_s"] = prev_wall_total + (time.perf_counter() - t0)
                             _write_campaign_ledger(out_dir, contract, acct)
 
-                    if it in ckpt_milestones:
+                    if it in ckpt_milestones and not resume_gate_pending:
                         db = replay.sample(wm_h, min(256, wm_b))
                         pd = compute_passive_physics_diagnostics(stack["dynamics"], rep, db)
                         pd_p = out_dir / f"passive_diag_iter_{it:04d}.json"
@@ -1048,10 +1126,19 @@ def _run_live_gpu(
                             accounting=acct, lat_scrub_scale=lat_scale,
                         )
                 last_iter = it
+                if progress_callback is not None:
+                    progress_callback(
+                        int(it),
+                        max(0.0, time.perf_counter() - t0),
+                        max(0.0, time.perf_counter() - iter_started),
+                    )
                 if (it % 5 == 0) or (it <= warmup_steps + 6):
                     _touch_heartbeat(out_dir)
         finally:
             unwrapped.metrics_manager.compute_substep = orig_compute_substep
+
+        if resume_path is not None and resume_gate_pending:
+            raise RuntimeError("RESUME_GRAPH_GATE_NOT_VERIFIED")
 
         # Save final checkpoint & standalone deploy weights
         acct["outer_wall_s"] = prev_wall_total + (time.perf_counter() - t0)
@@ -1111,6 +1198,14 @@ def _run_live_gpu(
             "stop_reason": stop_reason,
             "auth": auth_info,
             "resume_info": resume_info,
+            "seed": int(seed),
+            "stage": str(EXPECTED_STAGE),
+            "init_mode": "random_scratch",
+            "resume_graph_gate": resume_gate_result,
+            "resume_graph_verified": (resume_path is None) or bool(
+                resume_gate_result is not None and resume_gate_result.get("passed") is True
+            ),
+            "resume_graph_verified_at_iter": resume_gate_iter,
             "last_iter": last_iter,
             "config_sha256": cfg_sha,
             "contract_sha256": contract_sha,

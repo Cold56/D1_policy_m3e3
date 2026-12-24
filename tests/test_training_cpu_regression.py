@@ -14,6 +14,7 @@ data are performed.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -159,7 +160,28 @@ def main() -> int:
         ck["iteration"] = 1800
         mini = tmp / "ckpt_1800_mini.pt"
         torch.save(ck, mini)
-        _p, e1 = run_json([str(EVAL_E1), "--checkpoint", str(mini), "--dry-run-preflight", "--out-dir", str(tmp / "e1")])
+        mini_sha = hashlib.sha256(mini.read_bytes()).hexdigest()
+        contract_sha = hashlib.sha256(
+            (TRAINING_ROOT / "configs/d1_loco/sm_native_5d_m3e/m3e3_comfix_wmv1_contract.json").read_bytes()
+        ).hexdigest()
+        summary_mock = tmp / "train_summary_mock.json"
+        summary_mock.write_text(json.dumps({
+            "schema": "d1-m3e2-train-summary-v1",
+            "status": "COMPLETE",
+            "last_iter": 1800,
+            "seed": 101,
+            "stage": "M3E3_DYNAMIMIC_COMFIX_WMV1_1800",
+            "init_mode": "random_scratch",
+            "config_sha256": CONFIG_SHA,
+            "contract_sha256": contract_sha,
+            "actor_deploy_sha256": ACTOR_SHA,
+            "checkpoint_sha256": mini_sha,
+            "checkpoint_path": str(mini),
+        }, indent=2) + "\n")
+        _p, e1 = run_json([
+            str(EVAL_E1), "--checkpoint", str(mini), "--train-summary", str(summary_mock),
+            "--dry-run-preflight", "--out-dir", str(tmp / "e1"),
+        ])
         assert e1 is not None
         assert e1["status"] == "CPU_PREFLIGHT_PASS" and e1["cuda_initialized"] is False
         assert e1["strict_state_dict_loaded"] is True
@@ -167,7 +189,10 @@ def main() -> int:
         assert e1["nominal_com_offset_exact_zero"] is True
         assert e1["planned_env_steps"] == 119232
         assert e1["checkpoint_iteration"] == 1800
-        print("PASS E1 built-in diagnostics CPU preflight (strict checkpoint load, GraphDynamicsCOMFix)")
+        assert e1["provenance"]["kind"] == "RETRAINED_COMPLETE_SUMMARY_BOUND"
+        assert e1["reference_metrics_applicable"] is False
+        assert e1["wall_budget"]["script_soft_deadline_elapsed_s"] == 170.0
+        print("PASS E1 built-in diagnostics CPU preflight (strict checkpoint load, GraphDynamicsCOMFix, bound retrained provenance)")
 
         # 6. E2 + E3 preflights
         _p, e2 = run_json([str(EVAL_E2), "--dry-run-preflight", "--out-dir", str(tmp / "e2")])
@@ -175,6 +200,9 @@ def main() -> int:
         assert e2["cuda_initialized"] is False and e2["actor_sha256"] == ACTOR_SHA
         assert e2["planned_env_steps"] == 15500 and e2["planned_substeps"] == 62000
         assert len(e2["hold_scenarios"]) == 5
+        assert e2["provenance"]["kind"] == "PUBLIC_REFERENCE_FROZEN_V1_0_0"
+        assert e2["reference_metrics_applicable"] is True
+        assert e2["wall_budget"]["script_soft_deadline_elapsed_s"] == 140.0
         _p, e3 = run_json([str(EVAL_E3), "--dry-run-preflight", "--out-dir", str(tmp / "e3")])
         assert e3 is not None and e3["status"] == "CPU_PREFLIGHT_PASS"
         assert e3["cuda_initialized"] is False and e3["actor_sha256"] == ACTOR_SHA
@@ -183,8 +211,26 @@ def main() -> int:
         assert e3["planned_hold_total_env_steps"] == 24800
         assert e3["planned_total_env_steps"] == 52800
         assert e3["control_mode"] == "BASE_PURE_POLICY_ONLY"
-        print("PASS E2/E3 CPU preflights (protocol budget + provenance, 0 GPU)")
+        assert e3["provenance"]["kind"] == "PUBLIC_REFERENCE_FROZEN_V1_0_0"
+        assert e3["reference_metrics_applicable"] is True
+        assert e3["wall_budget"]["script_soft_deadline_elapsed_s"] == 168.0
+        # Invalid wall budgets fail closed in CPU preflight without touching GPU.
+        for script in (EVAL_E1, EVAL_E2, EVAL_E3):
+            extra = ["--checkpoint", str(mini), "--train-summary", str(summary_mock)] if script == EVAL_E1 else []
+            proc, _ = run_json(
+                [str(script), *extra, "--dry-run-preflight", "--max-eval-wall-s", "5", "--out-dir", str(tmp / ("bad_" + script.stem))],
+                expect_rc=2,
+            )
+            assert "INVALID_WALL_BUDGET" in proc.stderr
+        print("PASS E2/E3 CPU preflights (protocol budget + provenance + invalid wall budget, 0 GPU)")
 
+    proc, _ = run_json(
+        [str(TRAIN_ENTRY), "--live-gpu", "--run-post-train-diagnostics",
+         "--out-dir", str(Path(tempfile.gettempdir()) / "m3e3_should_not_exist")],
+        expect_rc=2,
+    )
+    assert "unrecognized arguments" in proc.stderr
+    print("PASS training entry point has no duplicate in-process E1 diagnostics flag")
     assert not torch.cuda.is_initialized()
     print("ALL TRAINING CPU REGRESSION TESTS PASS (0 GPU, 0 real physics)")
     return 0

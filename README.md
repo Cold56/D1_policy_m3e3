@@ -148,9 +148,10 @@ physics subset + license, D1 16-DoF dynamics/COMFix/WM-V1, full reward/curriculu
 checkpoint/resume, dependency lock and E1/E2/E3 evaluation entries. See [TRAINING.md](TRAINING.md)
 (English) / [TRAINING.zh-CN.md](TRAINING.zh-CN.md) (中文) and `training/reference_metrics.json`.
 
-> **Status:** v1.1.0 is an **unreleased construction candidate**. CPU preflight, CPU mock regression
-> and evaluation preflights pass; a fresh full GPU retrain and fresh GPU evaluation are **NOT_RUN**
-> and require separate authorization. CPU mock/preflight passing is not a GPU reproduction result.
+> **Status:** v1.1.0 is an **unreleased construction candidate**. `main` publishes the source
+> candidate, but no `v1.1.0` tag/Release exists. CPU preflight, CPU mock regression and evaluation
+> preflights pass; a fresh full GPU retrain and fresh GPU evaluation are **NOT_RUN** and require
+> separate authorization. CPU mock/preflight passing is not a GPU reproduction result.
 
 ## Provenance and contribution
 
@@ -176,21 +177,30 @@ This package deploys the frozen `M3E-3` actor from the D1 research mainline:
 
 - **Simulation research candidate only** — not hardware-qualified, not safety-certified, no
   onboard hard real-time guarantee. **No real-hardware deployment permission is granted.**
-- **320 N gate not globally passed:** mjlab 62 s holds show instantaneous peak `Fz` around
-  360–381 N (higher than the COMFix baseline 218–230 N), and dynamic trajectories reach peaks up to
-  ~851 N (mjlab) / ~893 N (PhysX); event rate improved vs COMFix but the hard `≤320 N` requirement
-  remains unmet. `>320 N` alerts are informational only.
+- **320 N gate not globally passed:** all **five mjlab 62 s holds** peak at `Fz = 360–381 N`
+  (>320 N; COMFix 218–230 N); PhysX holds peak at 287–313 N. Dynamic `>320 N` event rate fell
+  19.8% (mjlab) / 13.7% (PhysX) vs COMFix but peak `Fz` **increased 39.6% / 7.9%** (to 850.9 N /
+  892.9 N); the PhysX contact-force gate is 18/26 and overall pass 16/26. Survival, position
+  precision and contact safety are separate claims. `>320 N` alerts are informational only.
 - **Chassis qualification remains HOLD**; the 112-case held-out set remains sealed and was not run.
-- **Single seed (`seed=101`)** — results do not claim statistical generality or multi-seed
-  confidence intervals.
-- **Trade-offs:** `pitch ±10°` hold drift increased vs COMFix in both engines; pitch/roll behaviour
-  near limits is weaker; world-model paired evaluation shows on-policy distribution adaptation.
+- **Single training lineage / single seed (`seed=101`)** including one thermal-stop resume (CPU
+  100 °C emergency stop was an emergency protection event, not a recommended operating
+  temperature) — no statistical generality or multi-seed confidence interval is claimed.
+- **Trade-offs:** `pitch ±10°` hold drift increased vs COMFix in both engines; L3 regressions are
+  limited to specific scale/track/horizon/metrics (see `TRAINING.md` §7.3); corrected paired CPU
+  evaluation supports only partial state-distribution dependence (legacy paired slices suspended
+  per `ERR-M3E3-CPU-01..04`).
+- **Scope:** DR=0, nominal COM and nominal friction only; `EE_0.5m` is a virtual reference-point
+  metric, not a measured mechanical-arm end-effector; no complex-terrain, manipulator-arm or
+  real-hardware generalization is claimed.
 - **Pure BASE only:** no auxiliary stationkeeping, outer-loop drift compensation, wheel-lock, or
   fall-recovery controller is included; the operator is responsible for supervision, e-stop and
   safety limits.
-- **Packaging verification scope:** CPU inference/interface parity, checksum checks and dual-engine
-  dry-run preflight were executed without GPU/simulation; full GPU closed-loop launches were not
-  re-run as part of packaging and must be executed in your own simulator environment.
+- **Verification scope:** CPU inference/interface parity, CPU training mock/preflight, CPU
+  evaluation preflights and checksum/hygiene checks were executed without GPU/simulation; full GPU
+  retrain/evaluation and standalone E3 wrapper GPU equivalence remain **NOT_RUN** and must be
+  separately authorized/executed. `main` publishes the source candidate, but **v1.1.0 is not
+  formally released** (no v1.1.0 tag/Release).
 
 ## License
 
