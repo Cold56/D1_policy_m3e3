@@ -52,6 +52,7 @@ for _p in (str(TRAINING_ROOT), str(REPO_ROOT / "src")):
 from scripts.d1_loco.sm_native_5d_m3e import d1_phys_learner as learner  # noqa: E402
 from scripts.d1_loco.sm_native_5d_m3e import run_m3e2_train as train  # noqa: E402
 from scripts.d1_loco.sm_native_5d_m3e.d1_comfix_model import COMFIX_MODE, GraphDynamicsCOMFix  # noqa: E402
+from scripts.d1_loco.sm_native_5d_m3e import frozen_contract as FC  # noqa: E402
 from scripts.d1_loco.sm_native_5d_m3e import repro_ledger as RL  # noqa: E402
 from scripts.d1_loco.sm_native_5d_m3e.launch_m3e3 import (  # noqa: E402
     KEY_MILESTONE_ITERS,
@@ -77,8 +78,8 @@ def _run_m3e3_preflight(cfg_path: Path, contract_path: Path) -> dict[str, Any]:
     from scripts.d1_loco.sm_native_5d_m3e.d1_phys_contacts import configure_d1_phys_contacts
     from scripts.d1_loco.sm_native_5d_m3e.d1_phys_diagnostics import audit_res_base_rms_definition
 
+    contract, verified_contract_sha = FC.load_verified_contract(contract_path)
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
-    contract = json.loads(contract_path.read_text(encoding="utf-8"))
     cfg_sha = train.compute_sha256(cfg_path)
     if cfg_sha != M3E3_CFG_SHA:
         raise RuntimeError(f"M3E3_CFG_SHA mismatch: {cfg_sha}")
@@ -151,7 +152,7 @@ def _run_m3e3_preflight(cfg_path: Path, contract_path: Path) -> dict[str, Any]:
         "status": "CPU_PREFLIGHT_PASS",
         "cuda_initialized": cuda_init,
         "config_sha256": cfg_sha,
-        "contract_sha256": train.compute_sha256(contract_path),
+        "contract_sha256": verified_contract_sha,
         "manifest_check": manifest_check,
         "wmv1_verification": {
             "wmv1_add_vb_wb_loss": bool(wm.wmv1_add_vb_wb_loss),
@@ -179,6 +180,7 @@ def _run_m3e3_preflight(cfg_path: Path, contract_path: Path) -> dict[str, Any]:
     }
 
 def _prepare_live_launch(args: argparse.Namespace, contract: dict[str, Any]) -> dict[str, Any]:
+    contract, contract_sha = FC.load_verified_contract(args.contract)
     if args.seed != 101:
         raise PermissionError("Cold-start/resume scientific reproduction requires --seed 101")
     if contract.get("stage") != M3E3_STAGE:
@@ -205,7 +207,6 @@ def _prepare_live_launch(args: argparse.Namespace, contract: dict[str, Any]) -> 
     except ValueError as exc:
         raise PermissionError(str(exc)) from exc
 
-    contract_sha = train.compute_sha256(args.contract)
     budget_ledger_path = Path(args.budget_ledger)
     allowed_contracts = [contract_sha]
     parent_sha = contract.get("parent_contract_sha256")
@@ -491,7 +492,11 @@ def main(argv: list[str] | None = None) -> int:
         print("FORBIDDEN_CONFIG: scientific reproduction requires the frozen M3E-3 config", file=sys.stderr)
         return 2
 
-    contract = json.loads(args.contract.read_text(encoding="utf-8"))
+    try:
+        contract, _contract_sha = FC.load_verified_contract(args.contract)
+    except FC.ContractGuardError as exc:
+        print(f"CONTRACT_BLOCKED: {exc}", file=sys.stderr)
+        return 3
     min_replays = int(contract.get("pre_long_training_gate", {}).get("min_consecutive_steady_replays", 2))
     with m3e3_launch_entry(
         min_steady_replays=min_replays,
@@ -517,6 +522,9 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         try:
             meta = _prepare_live_launch(args, contract)
+        except FC.ContractGuardError as exc:
+            print(f"CONTRACT_BLOCKED: {exc}", file=sys.stderr)
+            return 3
         except (PermissionError, RL.BudgetCapExceeded) as exc:
             print(f"LAUNCH_BLOCKED: {exc}", file=sys.stderr)
             return 3

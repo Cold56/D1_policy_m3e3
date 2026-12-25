@@ -17,6 +17,16 @@ equivalence NOT_RUN). CPU preflight, CPU mock regression, CPU remediation regres
 preflights pass; full GPU retrain/evaluation remain `NOT_RUN`; publication is pending authorization.
 License remains Apache-2.0 (not MIT/MIT-NC).
 
+Follow-up Supervisor P1/P2 reliability fix: training and E1/E2/E3 share the fail-closed
+`frozen_contract.py` guard for the canonical contract path and SHA-256 (rejecting modified caps,
+alternate same-content paths, `--contract` overrides and symlinks before CUDA/Isaac Lab/physics;
+`cuda_initialized=false` fault-injection verified), and `repro_ledger.py` persists UTC
+start/progress timestamps for unified abnormal-exit evaluation wall settlement (conservative and
+capped by launch `max_eval_wall_s`, no double billing, partial steps preserved, clock-rollback and
+legacy-ledger safe, corrupted ledger fail-closed). CPU training/deploy/manifest checks pass with the
+new P1/P2 regression; full GPU retrain/evaluation and real GPU process-kill behavior remain
+`NOT_RUN`; v1.1.0 is still not tagged or released.
+
 # Release v1.0.0 — D1 Policy M3E-3 (DynaMimic-D1 COMFix+WM-V1)
 
 This release publishes the standalone pure-BASE deployment package for the frozen D1

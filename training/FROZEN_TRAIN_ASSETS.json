@@ -1,12 +1,12 @@
 {
   "schema": "d1-m3e3-standalone-training-assets-v1",
   "algorithm": "sha256",
-  "file_count": 94,
+  "file_count": 95,
   "root": "training",
   "files": {
     "PROVENANCE.md": {
-      "sha256": "327d53660b04a7d8c7a0970ad0f83be7ea6bed710edb8fb4886dd652d5362a1b",
-      "size_bytes": 11807
+      "sha256": "8f05af681cc46b3672e3bacce03d427ea1de72ff3703f55dccaecbd3edca0731",
+      "size_bytes": 13136
     },
     "THIRD_PARTY_NOTICES.md": {
       "sha256": "557de6ebe3f4be313b59d2bbee40ac4d2b6f0ef2fe9c4e573d6f12ae2dec6641",
@@ -33,8 +33,8 @@
       "size_bytes": 11352
     },
     "reference_metrics.json": {
-      "sha256": "b6def2a5ecbd97ba742c60550417e61616492e0a9a94f1f052a42a157425be19",
-      "size_bytes": 16529
+      "sha256": "923392826ea0bd24e4bdb8f19ef9a79f645cc1f35a06a0e97b8910eb6a083ad6",
+      "size_bytes": 16636
     },
     "scripts/__init__.py": {
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -157,32 +157,36 @@
       "size_bytes": 19009
     },
     "scripts/d1_loco/sm_native_5d_m3e/eval_builtin_diag.py": {
-      "sha256": "5a47c63bc14196925bd7bfbb47d485777a284ac3ae20393539b51371b80121b7",
-      "size_bytes": 14704
+      "sha256": "30fb4eb9f62579c99416d574c4a7149d76667bf5cf1187adffc7e72c455fe2a7",
+      "size_bytes": 14993
     },
     "scripts/d1_loco/sm_native_5d_m3e/eval_common.py": {
-      "sha256": "a0d51fc6a8a9a4ded64a847f69a75da0fa0750ce2c792dfe88792a8e42963e3c",
-      "size_bytes": 19975
+      "sha256": "8ef152e0e15060f2479285acb3404527dc57608e7f775c02a26b35ca825bf0f0",
+      "size_bytes": 20005
     },
     "scripts/d1_loco/sm_native_5d_m3e/eval_metrics.py": {
       "sha256": "b72c79681627889b7ec7b79ba5cf7ce34bb11e064927a9ddb9febf92695bec04",
       "size_bytes": 10841
     },
     "scripts/d1_loco/sm_native_5d_m3e/eval_mjlab_holds.py": {
-      "sha256": "9c095f8d41643f43569f2b8a67d1d4de3ee02393dc9b91f857d5d1a0e951f6d0",
-      "size_bytes": 22789
+      "sha256": "22e37cc5f01fc9d60fdb7804964520ef4528db5f9b25139246b098d4195a091d",
+      "size_bytes": 23078
     },
     "scripts/d1_loco/sm_native_5d_m3e/eval_physx.py": {
-      "sha256": "292d6f881e27acc6b92c92c5d77cfdd068b4c8059900e6f7e193adc30747b1ac",
-      "size_bytes": 36457
+      "sha256": "982bf48a7c8bdc80b12af9635834d61838e8cdbea863d3740cad2dc8a1064e94",
+      "size_bytes": 36746
+    },
+    "scripts/d1_loco/sm_native_5d_m3e/frozen_contract.py": {
+      "sha256": "79322e93aacdf760379b4601357757b03dd066c7acb13814765cb1d7a0989ee2",
+      "size_bytes": 3854
     },
     "scripts/d1_loco/sm_native_5d_m3e/launch_m3e3.py": {
       "sha256": "e8bdc1ae2d62c38ed360134443cea9ec7bf4e4a7011acd8a14d74a1ad657c4b4",
       "size_bytes": 11215
     },
     "scripts/d1_loco/sm_native_5d_m3e/repro_ledger.py": {
-      "sha256": "3cbcab658a2d598b27b45feb6cfaad1a11ab1bb91d84e6a17d40f3970acea518",
-      "size_bytes": 39173
+      "sha256": "b9bc302ac822bde2bdba69c2434e3a3332fe435c93581d97cc937b299d136412",
+      "size_bytes": 49939
     },
     "scripts/d1_loco/sm_native_5d_m3e/run_m3e2_graph.py": {
       "sha256": "208514e641c02c9071268c1997186d0efa43b1aa777a8cc96d44485f57c95802",
@@ -193,12 +197,12 @@
       "size_bytes": 3471
     },
     "scripts/d1_loco/sm_native_5d_m3e/run_m3e2_train.py": {
-      "sha256": "33fa10c97925b9cf0e12cd69783627e2a7e3bffd90e9a13c453ff544a04e7870",
-      "size_bytes": 64747
+      "sha256": "9bc27136ab613d3a1f59a84473c63b80bbc25d111132b129ace91e8517254593",
+      "size_bytes": 64875
     },
     "scripts/d1_loco/sm_native_5d_m3e/run_m3e3_comfix_wmv1_graph_launch.py": {
-      "sha256": "90979c421e4092fd560f9e0f5cd5d4e42be669f9b49e7fd9bd766441f28c8056",
-      "size_bytes": 24284
+      "sha256": "b9c5259c7bb8e585df28975e8ff93da3333f6594b63447deaf0ddc5867c736b4",
+      "size_bytes": 24637
     },
     "supermimic_d1/src/supermimic_d1/__init__.py": {
       "sha256": "dc6204e2b4cb78d595a218ca54f530b407057eab3fec74f64d8d3ddaf7d837cc",
@@ -377,8 +381,8 @@
       "size_bytes": 4296
     },
     "verify_cpu.sh": {
-      "sha256": "fad9fca72b3418fefd9360de17e6d715f49708a69d9d59f73220e07e60fe3a19",
-      "size_bytes": 544
+      "sha256": "ec29efa25a1b100a95224d5930b52879ab70233e5516cb037fe9ec222d7d9148",
+      "size_bytes": 613
     }
   }
 }

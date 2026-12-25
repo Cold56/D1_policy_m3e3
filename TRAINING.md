@@ -61,7 +61,12 @@ training/
 
 Inside `training/scripts/d1_loco/sm_native_5d_m3e/`, `repro_ledger.py` implements the standalone
 cumulative budget ledger (`runs/m3e3_repro_budget_ledger.json` by default, created only by live
-runs) and shared script soft wall-budget helpers.
+runs) and shared script soft wall-budget helpers. `frozen_contract.py` is the single fail-closed
+contract loader shared by training and E1/E2/E3: it accepts only the canonical in-repository path
+`training/configs/d1_loco/sm_native_5d_m3e/m3e3_comfix_wmv1_contract.json` with exact SHA-256
+`016608c8d703f83225c3886e930ae3a9355d8f66e3fb2cb151f12d019d02d1e6`; `--contract` overrides,
+modified budget caps, same-content files at another path and symlinks are rejected with
+`CONTRACT_BLOCKED` before CUDA initialization, Isaac Lab startup or physics stepping.
 
 - **Official DynaMimic (Apache-2.0):** <https://github.com/AgibotTech/Dynamimic>, commit
   `635a38501fbf0ee56e60ded9a1ee4f780cbbfa11` (tag `v1.0.0`), paper arXiv:2611.32944v2. The seven
@@ -218,6 +223,25 @@ thermal graceful resume):**
   wall time = last recorded wall + `max(1 s, 2 × last-iteration duration)` (capped by the launch
   wall). Graceful failure finalizes actual deltas from `campaign_ledger.json`; unavailable deltas
   fall back to the same conservative charge.
+- **Frozen contract immutability:** all public training/E1/E2/E3 entries call the unified
+  `frozen_contract.load_verified_contract()` before CUDA initialization, Isaac Lab startup or any
+  physics step. The canonical path and full-file SHA-256 above are mandatory; the contract cannot
+  be redirected with `--contract`, replaced by a modified file, copied to another path (even with
+  identical bytes), or supplied through a symlink. Any mismatch fails closed with
+  `CONTRACT_BLOCKED` and non-zero exit, while valid CPU preflights remain supported.
+- **Evaluation abnormal-exit wall accounting (P2):** normal evaluation progress uses the in-process
+  monotonic clock through `EvalRunAccounting`. `begin_eval_launch()` persists both the UTC ISO
+  start time and numeric UTC epoch (`started_at_utc` / `started_epoch_s`), and each progress record
+  persists UTC progress time alongside the monotonic elapsed wall. If E1/E2/E3 exits without
+  finalization (during Isaac Lab initialization, CUDA startup, after partial physics steps, or
+  after the last progress record), the next evaluation launch reservation reconciles the abandoned
+  launch from persisted UTC timestamps and conservatively charges elapsed wall capped by that
+  launch's `max_eval_wall_s`; already-billed wall is never charged twice, already-consumed steps
+  are preserved, and the settlement is written to the ledger before any new cap check. Clock
+  rollback/inconsistent timestamps or legacy active records lacking P2 fields fall back to the
+  full remaining launch `max_eval_wall_s` (never under-billing). Corrupted ledger JSON, schema or
+  counters fail closed with `BUDGET_LEDGER_CORRUPT` and are never silently reset. E1/E2/E3 share
+  this one implementation.
 
 ## 5. Commands
 
@@ -335,7 +359,10 @@ reported. Checkpoint files are SHA/provenance-verified before `torch.load`.
 Every evaluation entry consumes from the shared cumulative evaluation ledger before launch (and
 runs `--budget-ledger` checks): 119,232 + 15,500 + 52,800 = 187,532 planned env steps (cap
 195,000, 3 GPU launches, 360 s), so repeating E1 or changing `--out-dir` cannot evade the caps;
-failed/interrupted stages retain their incrementally charged env steps. E3 preserves consumed step
+failed/interrupted stages retain their incrementally charged env steps. Each entry also verifies
+the canonical frozen contract path/SHA-256 before CUDA/Isaac Lab initialization; an abnormally
+terminated evaluation launch is conservatively settled from persisted UTC start/progress times on
+the next evaluation launch reservation (capped by its `max_eval_wall_s`; see §4.4). E3 preserves consumed step
 counts and final status on normal completion (`COMPLETE`), wall interruption, exceptions and
 cleanup paths; E1/E2/E3 `--max-eval-wall-s` is enforced as a script soft deadline with a 10 s
 (E1/E2) or 12 s (E3) cleanup reserve before the requested budget. This is **not** an external
@@ -482,3 +509,7 @@ Relative to COMFix, dynamic `>320 N` event rate fell `19.8%` (mjlab) / `13.7%` (
   checkpoint) from retrained artifacts bound to a COMPLETE summary + final checkpoint + exported
   actor; retrained weights need not match reference bytes. License/provenance adaptations are
   listed in `training/PROVENANCE.md`.
+- **Reliability guards are CPU-injected only:** frozen-contract rejection and abnormal-exit
+  evaluation wall recovery are covered by CPU fault-injection tests (including `cuda_initialized=false`
+  rejection before any launcher runs); real GPU process-kill/Isaac Lab-init interruption behavior
+  and GPU E1/E2/E3 execution remain `NOT_RUN`.

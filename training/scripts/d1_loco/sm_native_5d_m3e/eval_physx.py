@@ -48,6 +48,7 @@ from scripts.d1_loco.sm_native_5d.interface import (  # noqa: E402
 )
 from scripts.d1_loco.sm_native_5d_m3e import eval_common as EC  # noqa: E402
 from scripts.d1_loco.sm_native_5d_m3e import eval_metrics as EM  # noqa: E402
+from scripts.d1_loco.sm_native_5d_m3e import frozen_contract as FC  # noqa: E402
 from scripts.d1_loco.sm_native_5d_m3e import repro_ledger as RL  # noqa: E402
 from scripts.d1_loco.sm_native_5d_m3e.launch_m3e3 import M3E3_CFG_SHA  # noqa: E402
 from scripts.d1_loco.pure_5d_p0.eval_matrix_5d import build_scenario_cmd_schedule  # noqa: E402
@@ -564,10 +565,17 @@ def main(argv: list[str] | None = None) -> int:
         cfg_sha = compute_sha256(args.cfg)
         if cfg_sha != M3E3_CFG_SHA:
             raise ValueError(f"CONFIG_SHA_MISMATCH: expected {M3E3_CFG_SHA}, got {cfg_sha}")
-        contract = json.loads(args.contract.read_text(encoding="utf-8"))
+    except Exception as exc:
+        print(f"CONFIG_BLOCKED: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 3
+    try:
+        contract, contract_sha = FC.load_verified_contract(args.contract)
+    except FC.ContractGuardError as exc:
+        print(f"CONTRACT_BLOCKED: {exc}", file=sys.stderr)
+        return 3
+    try:
         if contract.get("config_file_sha256") != cfg_sha:
             raise ValueError("CONTRACT_CONFIG_SHA_MISMATCH")
-        contract_sha = compute_sha256(args.contract)
         prov = EC.verify_actor_file(
             args.actor_deploy,
             expected_sha=args.expected_actor_sha,

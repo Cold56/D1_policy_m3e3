@@ -147,6 +147,10 @@ E1/E2/E3 评测入口。详见 [TRAINING.zh-CN.md](TRAINING.zh-CN.md)（中文�
 > **状态：** v1.1.0 为**尚未正式发布的构建候选**。`main` 已公开源码候选，但无 `v1.1.0` tag/Release。
 > CPU 预检、CPU mock 回归与评测预检已通过；全新完整 GPU 重训与全新 GPU 评测为 **NOT_RUN**，需另行
 > 授权。CPU 预检/mock 通过不等于 GPU 复现成功。
+>
+> **可靠性保护（Supervisor P1/P2）：** 训练与 E1/E2/E3 在 CUDA/Isaac Lab 初始化或物理步进前
+> fail-closed 核验冻结规范合同路径/SHA-256（`frozen_contract.py`），并共用基于持久化 UTC 时间的
+> 评测异常退出墙钟结算（`repro_ledger.py`）；详见 `TRAINING.zh-CN.md` §4.4。
 
 ## 来源与贡献说明
 

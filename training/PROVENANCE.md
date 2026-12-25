@@ -14,7 +14,7 @@ actor/config remain byte-compatible with v1.0.0.
 | Init / seed / iterations | `random_scratch` / `101` / `1800` |
 | Sole scientific variable | `wm.wmv1_add_vb_wb_loss: false -> true` (direct `v_b/w_b` MSE over `/44.0`, 0% dilution) |
 | Frozen config | `training/configs/d1_loco/sm_native_5d_m3e/m3e3_dynamimic_comfix_wmv1_cfg.json` (SHA-256 `05e98a2c3801ba9aedc5f17ff58ce3dce1ddeffb641cef7cf5c5fc34703dce9d`, byte-identical to `assets/policy/m3e3_dynamimic_comfix_wmv1_cfg.json`) |
-| Recorded contract | `training/configs/d1_loco/sm_native_5d_m3e/m3e3_comfix_wmv1_contract.json` (SHA-256 `016608c8d703f83225c3886e930ae3a9355d8f66e3fb2cb151f12d019d02d1e6`, byte-identical to the recorded run contract; embedded legacy authorization/ledger fields are archival metadata and are not enforced by the standalone launcher) |
+| Recorded contract | `training/configs/d1_loco/sm_native_5d_m3e/m3e3_comfix_wmv1_contract.json` (SHA-256 `016608c8d703f83225c3886e930ae3a9355d8f66e3fb2cb151f12d019d02d1e6`, byte-identical to the recorded run contract; embedded legacy authorization/ledger fields are archival metadata and are not enforced by the standalone launcher; the canonical path and full-file SHA-256 are enforced fail-closed by `frozen_contract.py`) |
 | Frozen deploy actor | `assets/policy/actor_deploy_weights.pt` (SHA-256 `cf28b56adeb8a78330e4967d961ed61735c8f5d70209eab9778ecd95c8bac12a`) |
 | Recorded final checkpoint | SHA-256 `3acdcc7567eba6108fb913c219f85e8fc3fd66639f8c5d90d6e555c63b220487` (not shipped; train it yourself or evaluate your own reproduction) |
 
@@ -128,9 +128,22 @@ checkpoint contents and resume invariants are preserved from the frozen source.
    stage, `random_scratch`, config/contract SHA plus final checkpoint SHA and exported actor SHA
    binding. Retrained weights need not match historical bytes; checkpoint/actor files are
    SHA-verified before `torch.load`.
-9. **Excluded material:** auxiliary stationkeeping/D_VIO controllers, manipulator-arm research, M4
-   experiments, historical scripts/ledgers/checkpoints/replay buffers, private authorization tokens
-   and the sealed held-out test matrix are intentionally not included.
+9. **Frozen contract guard and abnormal-exit evaluation wall settlement:** `frozen_contract.py`
+   is the single fail-closed loader for training/E1/E2/E3: only the canonical in-repo contract path
+   with exact SHA-256 `016608c8d703f83225c3886e930ae3a9355d8f66e3fb2cb151f12d019d02d1e6` is
+   accepted, verified before CUDA initialization, Isaac Lab startup or physics stepping; modified
+   caps, `--contract` alternate paths, same-content files at other paths and symlinks are rejected
+   with `CONTRACT_BLOCKED`. `repro_ledger.py` persists UTC start/progress timestamps at evaluation
+   launch/progress while normal timing uses the in-process monotonic clock. An abandoned evaluation
+   launch (killed during initialization or after last progress) is settled on the next launch
+   reservation from persisted UTC timestamps, conservatively capped by that launch's
+   `max_eval_wall_s`, never double-billing already-recorded wall and preserving partial steps.
+   Clock rollback/inconsistent timestamps or legacy records lacking P2 fields fall back to full
+   remaining launch wall; corrupted ledger JSON/schema/counters fail closed with
+   `BUDGET_LEDGER_CORRUPT` without resetting prior consumption. E1/E2/E3 share this implementation.
+10. **Excluded material:** auxiliary stationkeeping/D_VIO controllers, manipulator-arm research, M4
+    experiments, historical scripts/ledgers/checkpoints/replay buffers, private authorization tokens
+    and the sealed held-out test matrix are intentionally not included.
 
 ## Reference results / boundary
 

@@ -152,6 +152,11 @@ checkpoint/resume, dependency lock and E1/E2/E3 evaluation entries. See [TRAININ
 > candidate, but no `v1.1.0` tag/Release exists. CPU preflight, CPU mock regression and evaluation
 > preflights pass; a fresh full GPU retrain and fresh GPU evaluation are **NOT_RUN** and require
 > separate authorization. CPU mock/preflight passing is not a GPU reproduction result.
+>
+> **Reliability guards (Supervisor P1/P2):** training and E1/E2/E3 verify the canonical frozen
+> contract path/SHA-256 fail-closed before CUDA/Isaac Lab initialization or physics
+> (`frozen_contract.py`), and share UTC-backed abnormal-exit evaluation wall settlement
+> (`repro_ledger.py`); see `TRAINING.md` §4.4.
 
 ## Provenance and contribution
 

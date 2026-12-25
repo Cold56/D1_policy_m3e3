@@ -57,6 +57,11 @@ training/
 
 `training/scripts/d1_loco/sm_native_5d_m3e/repro_ledger.py` 提供独立累计预算账本
 （默认 `runs/m3e3_repro_budget_ledger.json`，仅 live 运行创建）与共享脚本软墙钟预算工具。
+`frozen_contract.py` 是训练与 E1/E2/E3 共用的唯一 fail-closed 合同加载器：仅接受仓库内规范路径
+`training/configs/d1_loco/sm_native_5d_m3e/m3e3_comfix_wmv1_contract.json` 及其精确 SHA-256
+`016608c8d703f83225c3886e930ae3a9355d8f66e3fb2cb151f12d019d02d1e6`；`--contract` 改路径、修改预算上限、
+同内容但不同路径的文件及符号链接均在 CUDA 初始化、Isaac Lab 启动或物理步进之前以 `CONTRACT_BLOCKED`
+拒绝。
 
 - **官方 DynaMimic（Apache-2.0）：** 仓库 <https://github.com/AgibotTech/Dynamimic>，固定 commit
   `635a38501fbf0ee56e60ded9a1ee4f780cbbfa11`（tag `v1.0.0`），论文 arXiv:2611.32944v2。仅逐字复制
@@ -195,6 +200,19 @@ CPU 预检/mock 不需要 GPU，建议加上 `CUDA_VISIBLE_DEVICES=""`。`--live
   未 finalize，下一次账本访问按保守规则结算：已完成进度 + **1 个不确定迭代**的环境步/更新，以及
   墙钟 = 最后记录墙钟 + `max(1 s, 2 × 上次迭代耗时)`（不超过该启动墙钟上限）。优雅失败按
   `campaign_ledger.json` 实际增量结算；无可用增量时回退到同一保守计费。
+- **冻结合同不可覆盖：** 所有公开训练/E1/E2/E3 入口在 CUDA 初始化、Isaac Lab 启动或任何物理步进前
+  调用统一的 `frozen_contract.load_verified_contract()`。必须使用上方规范路径与全文件 SHA-256；
+  不允许通过 `--contract` 改路径、修改预算上限、将同字节文件复制到其他路径或使用符号链接绕过。任意
+  不匹配均 fail-closed，输出 `CONTRACT_BLOCKED` 并以非零退出；合法 CPU 预检仍保留。
+- **评测异常退出墙钟记账（P2）：** 正常评测过程由 `EvalRunAccounting` 使用进程内 monotonic 时钟；
+  `begin_eval_launch()` 同时持久化 UTC ISO 启动时间与数值 epoch（`started_at_utc` /
+  `started_epoch_s`），每次进度记录同时持久化 UTC 进度时间与 monotonic 墙钟。若 E1/E2/E3 未经
+  finalize 异常退出（Isaac Lab 初始化中、CUDA 启动中、已执行部分物理步后，或最后一次进度记录后
+  被硬终止），下一次评测启动预留会依据持久化 UTC 时间戳结算被遗弃的启动，按该启动的
+  `max_eval_wall_s` 封顶保守计入墙钟；已记账墙钟绝不重复计费，已消耗步数保留，且结算会先于新上限
+  检查持久化。时钟回拨/时间戳不一致或缺少 P2 字段的旧版活动记录会回退为按该启动剩余
+  `max_eval_wall_s` 全额计费（绝不因此少记）；账本 JSON、schema 或计数器损坏时以
+  `BUDGET_LEDGER_CORRUPT` fail-closed，绝不静默清零。E1/E2/E3 共用同一实现。
 
 ## 5. 命令
 
@@ -303,7 +321,9 @@ Actor/checkpoint SHA-256 与严格 `GraphDynamicsCOMFix` state_dict 加载做溯
 
 所有评测入口在启动前从共享累计评测账本计费（`--budget-ledger`）：计划 119,232 + 15,500 + 52,800 =
 187,532 env 步（上限 195,000、3 次 GPU 启动、360 s），重复执行 E1 或更换 `--out-dir` 均无法绕过；
-失败/中断阶段已实际消耗的环境步/子步/墙钟增量保留在账本中。E3 在正常完成（`COMPLETE`）、墙钟中断、
+失败/中断阶段已实际消耗的环境步/子步/墙钟增量保留在账本中。各入口还会在 CUDA/Isaac Lab 初始化前
+核验冻结规范合同路径/SHA-256；异常终止的评测启动会在下一次评测启动预留时按持久化 UTC 启动/进度
+时间保守结算（按该启动 `max_eval_wall_s` 封顶，详见 §4.4）。E3 在正常完成（`COMPLETE`）、墙钟中断、
 异常退出与清理路径均保留已消耗步数与最终状态；E1/E2/E3 的 `--max-eval-wall-s` 实现为脚本软截止，
 分别在预算前预留 10 s（E1/E2）或 12 s（E3）清理裕度；这不是外部 Watchdog 硬停保护。E3 使用公开部署
 PhysX play 环境（相同 USD/执行器/摩擦 1.0/59D 接口），采用精确 26 场景套件与 Pure-5D v2 门禁；
@@ -428,3 +448,6 @@ M3E-3 全部主/复制驻停均 100% 存活（`nonwheel_max = 0.0 N`）。存活
   参考产物（Actor `cf28b56a…` / checkpoint `3acdcc75…`）与绑定 `COMPLETE` 训练记录 + 最终
   checkpoint + 导出 Actor 的重训产物；不要求重训权重与参考逐字节一致。全部许可/溯源适配详见
   `training/PROVENANCE.md`。
+- **可靠性保护的验证边界：** 冻结合同拒绝与评测异常退出墙钟恢复均由 CPU 故障注入测试覆盖（包括
+  拒绝时 `cuda_initialized=false`，发生在任何启动器执行之前）；真实 GPU 进程强杀/Isaac Lab 初始化
+  中断行为与 GPU E1/E2/E3 执行仍为 `NOT_RUN`。

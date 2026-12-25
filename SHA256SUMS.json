@@ -2,10 +2,10 @@
   "schema": "d1-policy-m3e3-sha256-manifest-v1",
   "package": "D1 Policy M3E-3 — DynaMimic-D1 COMFix+WM-V1",
   "version": "1.0.0+training-candidate",
-  "generated_at_utc": "2026-12-24T19:15:37Z",
+  "generated_at_utc": "2026-12-25T04:36:03Z",
   "algorithm": "sha256",
-  "file_count": 160,
-  "total_size_bytes": 75500834,
+  "file_count": 162,
+  "total_size_bytes": 75548216,
   "files": {
     ".gitignore": {
       "size_bytes": 71,
@@ -20,32 +20,32 @@
       "sha256": "320f83b6ca6b6baef5ff80d91f445f1ea35d671a5c4cb2c5428004c0eac7c8e8"
     },
     "PROVENANCE.md": {
-      "size_bytes": 10353,
-      "sha256": "820917c9bd91230d0be8a1e464adf4b3f3b01eafd9ffb9579a5b3d6a09da427c"
+      "size_bytes": 10864,
+      "sha256": "e9270db1736767f09d98bd96e5e08ce8b560ecebcbf9d820cf6d2387f5b89380"
     },
     "README.md": {
-      "size_bytes": 13620,
-      "sha256": "14b78323b48c4156c91102889c84bcbec0b50822c2fc463cdff8d57d8af8735d"
+      "size_bytes": 13937,
+      "sha256": "74e46b50be8dca237ae112404a3cfa59752f284d33ca340c85d8593cfd769c73"
     },
     "README.zh-CN.md": {
-      "size_bytes": 12876,
-      "sha256": "1884c69b0523b96dd0e9b0e78bbac0987edd48b605224a5ca05cd5a6f149796d"
+      "size_bytes": 13205,
+      "sha256": "ba86f9b1f008d0448a51f025fd3268c9749772c2e9f4538ab461f7c76e09c82d"
     },
     "RELEASE_NOTES.md": {
-      "size_bytes": 3668,
-      "sha256": "8cd803c0d9dd35998e107fbe0a3594d8800ef8b630138ff047809b463370c8f1"
+      "size_bytes": 4478,
+      "sha256": "c12e68c6273b422db42673b0f64582e564de8bcec2dae65e49e0d029941116fc"
     },
     "THIRD_PARTY_NOTICES.md": {
       "size_bytes": 2988,
       "sha256": "c73ded15e26d9c86f5ab702320ed0740e9d89ef7708f6b37b204c9d3afec17bc"
     },
     "TRAINING.md": {
-      "size_bytes": 36652,
-      "sha256": "47bebfe606ad1a89ab62124e5771b0428a135d1de43a6d3c42ae31f84b812210"
+      "size_bytes": 39535,
+      "sha256": "c594d1505cb309f2b0301e0047263f554e008b8b8189942728c802a3b894e911"
     },
     "TRAINING.zh-CN.md": {
-      "size_bytes": 34552,
-      "sha256": "85f3770fb74fd91ffc3e0a1e06c75295a3acf32731ee1eb99cdb64c961e384e5"
+      "size_bytes": 37144,
+      "sha256": "4628727a31b2cb3e835d3e3630f2b5c6581ec42b4f8afa6f8d12152de6664186"
     },
     "assets/policy/actor_deploy_weights.pt": {
       "size_bytes": 22922367,
@@ -251,13 +251,17 @@
       "size_bytes": 5990,
       "sha256": "fa25618379648d506b4627a0f940203773eeefa030325e2de96c4bea8813e9a9"
     },
+    "tests/test_contract_guard_and_wall_recovery_cpu.py": {
+      "size_bytes": 21952,
+      "sha256": "1a804bee74f4afc9f10852fe637a352a0d6cfcf29966ab1d459d131f941a67a7"
+    },
     "tests/test_cpu_parity.py": {
       "size_bytes": 11835,
       "sha256": "28d4158ced7d12e40a2b1c0f9623aefb37760e95439f13e736b1a43c3deb14ed"
     },
     "tests/test_release_hygiene.py": {
-      "size_bytes": 17136,
-      "sha256": "19eb97c5fc66b92bcc5c581a0e5b0312d28d5dec31e12eeba4083213a001aed9"
+      "size_bytes": 17444,
+      "sha256": "35d9f1b91b9b45adf39a89dfe2829b145422468d98068a945b86b799c27b2ea4"
     },
     "tests/test_supervisor_remediation_cpu.py": {
       "size_bytes": 34604,
@@ -268,12 +272,12 @@
       "sha256": "d4bb0a3824fe18b2ccdd9bdd984a8608464decbd905162af7d84ebd8cfde0440"
     },
     "training/FROZEN_TRAIN_ASSETS.json": {
-      "size_bytes": 16854,
-      "sha256": "a84ed3bdbbcd8ef1f110ebe68cf99863b306756e940a89f68ddd5f310a255a59"
+      "size_bytes": 17031,
+      "sha256": "a97a5496a1b25253da949e84826eeba04df0c8ee7588aa2605ae301d1df1b043"
     },
     "training/PROVENANCE.md": {
-      "size_bytes": 11807,
-      "sha256": "327d53660b04a7d8c7a0970ad0f83be7ea6bed710edb8fb4886dd652d5362a1b"
+      "size_bytes": 13136,
+      "sha256": "8f05af681cc46b3672e3bacce03d427ea1de72ff3703f55dccaecbd3edca0731"
     },
     "training/THIRD_PARTY_NOTICES.md": {
       "size_bytes": 2033,
@@ -300,8 +304,8 @@
       "sha256": "8ca04d9dbbccd20f0f1842fb33e13949f9e57064b150dad36af8e7a751ca3321"
     },
     "training/reference_metrics.json": {
-      "size_bytes": 16529,
-      "sha256": "b6def2a5ecbd97ba742c60550417e61616492e0a9a94f1f052a42a157425be19"
+      "size_bytes": 16636,
+      "sha256": "923392826ea0bd24e4bdb8f19ef9a79f645cc1f35a06a0e97b8910eb6a083ad6"
     },
     "training/scripts/__init__.py": {
       "size_bytes": 0,
@@ -424,32 +428,36 @@
       "sha256": "e30112cfadb23a6cf629a8919b4b564d5ea941dd4bb637d000a25bfc6f3f5170"
     },
     "training/scripts/d1_loco/sm_native_5d_m3e/eval_builtin_diag.py": {
-      "size_bytes": 14704,
-      "sha256": "5a47c63bc14196925bd7bfbb47d485777a284ac3ae20393539b51371b80121b7"
+      "size_bytes": 14993,
+      "sha256": "30fb4eb9f62579c99416d574c4a7149d76667bf5cf1187adffc7e72c455fe2a7"
     },
     "training/scripts/d1_loco/sm_native_5d_m3e/eval_common.py": {
-      "size_bytes": 19975,
-      "sha256": "a0d51fc6a8a9a4ded64a847f69a75da0fa0750ce2c792dfe88792a8e42963e3c"
+      "size_bytes": 20005,
+      "sha256": "8ef152e0e15060f2479285acb3404527dc57608e7f775c02a26b35ca825bf0f0"
     },
     "training/scripts/d1_loco/sm_native_5d_m3e/eval_metrics.py": {
       "size_bytes": 10841,
       "sha256": "b72c79681627889b7ec7b79ba5cf7ce34bb11e064927a9ddb9febf92695bec04"
     },
     "training/scripts/d1_loco/sm_native_5d_m3e/eval_mjlab_holds.py": {
-      "size_bytes": 22789,
-      "sha256": "9c095f8d41643f43569f2b8a67d1d4de3ee02393dc9b91f857d5d1a0e951f6d0"
+      "size_bytes": 23078,
+      "sha256": "22e37cc5f01fc9d60fdb7804964520ef4528db5f9b25139246b098d4195a091d"
     },
     "training/scripts/d1_loco/sm_native_5d_m3e/eval_physx.py": {
-      "size_bytes": 36457,
-      "sha256": "292d6f881e27acc6b92c92c5d77cfdd068b4c8059900e6f7e193adc30747b1ac"
+      "size_bytes": 36746,
+      "sha256": "982bf48a7c8bdc80b12af9635834d61838e8cdbea863d3740cad2dc8a1064e94"
+    },
+    "training/scripts/d1_loco/sm_native_5d_m3e/frozen_contract.py": {
+      "size_bytes": 3854,
+      "sha256": "79322e93aacdf760379b4601357757b03dd066c7acb13814765cb1d7a0989ee2"
     },
     "training/scripts/d1_loco/sm_native_5d_m3e/launch_m3e3.py": {
       "size_bytes": 11215,
       "sha256": "e8bdc1ae2d62c38ed360134443cea9ec7bf4e4a7011acd8a14d74a1ad657c4b4"
     },
     "training/scripts/d1_loco/sm_native_5d_m3e/repro_ledger.py": {
-      "size_bytes": 39173,
-      "sha256": "3cbcab658a2d598b27b45feb6cfaad1a11ab1bb91d84e6a17d40f3970acea518"
+      "size_bytes": 49939,
+      "sha256": "b9bc302ac822bde2bdba69c2434e3a3332fe435c93581d97cc937b299d136412"
     },
     "training/scripts/d1_loco/sm_native_5d_m3e/run_m3e2_graph.py": {
       "size_bytes": 4647,
@@ -460,12 +468,12 @@
       "sha256": "67d1fb96c013219cf5e122f96e4e6e6c454ae86223186e76bbc514e75c592a87"
     },
     "training/scripts/d1_loco/sm_native_5d_m3e/run_m3e2_train.py": {
-      "size_bytes": 64747,
-      "sha256": "33fa10c97925b9cf0e12cd69783627e2a7e3bffd90e9a13c453ff544a04e7870"
+      "size_bytes": 64875,
+      "sha256": "9bc27136ab613d3a1f59a84473c63b80bbc25d111132b129ace91e8517254593"
     },
     "training/scripts/d1_loco/sm_native_5d_m3e/run_m3e3_comfix_wmv1_graph_launch.py": {
-      "size_bytes": 24284,
-      "sha256": "90979c421e4092fd560f9e0f5cd5d4e42be669f9b49e7fd9bd766441f28c8056"
+      "size_bytes": 24637,
+      "sha256": "b9c5259c7bb8e585df28975e8ff93da3333f6594b63447deaf0ddc5867c736b4"
     },
     "training/supermimic_d1/src/supermimic_d1/__init__.py": {
       "size_bytes": 327,
@@ -644,8 +652,8 @@
       "sha256": "89cc08eb7994b9dff80250e5089870cb9b4467365f3873c3e81984085e4cfd9e"
     },
     "training/verify_cpu.sh": {
-      "size_bytes": 544,
-      "sha256": "fad9fca72b3418fefd9360de17e6d715f49708a69d9d59f73220e07e60fe3a19"
+      "size_bytes": 613,
+      "sha256": "ec29efa25a1b100a95224d5930b52879ab70233e5516cb037fe9ec222d7d9148"
     }
   }
 }

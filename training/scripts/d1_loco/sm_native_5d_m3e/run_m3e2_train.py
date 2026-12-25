@@ -94,6 +94,7 @@ from scripts.d1_loco.sm_native_5d_m3e.d1_phys_diagnostics import (  # noqa: E402
 )
 from scripts.d1_loco.sm_native_5d_m3e.d1_phys_learner import D1PhysReplayBuffer, build_m3e_stack  # noqa: E402
 from scripts.d1_loco.sm_native_5d_m3e import d1_phys_model as _d1_phys_model_mod  # noqa: E402
+from scripts.d1_loco.sm_native_5d_m3e import frozen_contract as FC  # noqa: E402
 from scripts.d1_loco.sm_native_5d_m3e.d1_phys_model import D1_CONTACT_DIM  # noqa: E402
 
 _SM_TO_ISAAC_CACHE: dict[torch.device, torch.Tensor] = {}
@@ -494,8 +495,8 @@ def run_pre_long_training_gate(
 
 
 def _run_preflight(cfg_path: Path, contract_path: Path) -> dict[str, Any]:
+    contract, verified_contract_sha = FC.load_verified_contract(contract_path)
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
-    contract = json.loads(contract_path.read_text(encoding="utf-8"))
     cfg_sha = compute_sha256(cfg_path)
     assert contract["config_file_sha256"] == cfg_sha
     assert float(cfg["wm"].get("phys_max_contact_force_bw", 0.0)) == 0.0
@@ -527,7 +528,7 @@ def _run_preflight(cfg_path: Path, contract_path: Path) -> dict[str, Any]:
         "status": "CPU_PREFLIGHT_PASS",
         "cuda_initialized": bool(torch.cuda.is_available() and torch.cuda.is_initialized()),
         "config_sha256": cfg_sha,
-        "contract_sha256": compute_sha256(contract_path),
+        "contract_sha256": verified_contract_sha,
         "frozen_checks": [manifest_check],
         "wm_captured_wrapper": wm_cu.diagnostics(),
         "policy_captured_wrapper": pol_cu.diagnostics(),
@@ -553,15 +554,14 @@ def _run_cpu_mock_train(
     inject_gate_fault: bool = False,
 ) -> dict[str, Any]:
     """Full CPU joint WM + Actor/Critic + gate + sparse 200Hz conditional hook + RNG/curriculum resume regression."""
+    contract, contract_sha = FC.load_verified_contract(contract_path)
     t0 = time.perf_counter()
     random.seed(101)
     torch.manual_seed(101)
     np.random.seed(101)
     out_dir.mkdir(parents=True, exist_ok=True)
-    contract = json.loads(contract_path.read_text(encoding="utf-8"))
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
     cfg_sha = compute_sha256(cfg_path)
-    contract_sha = compute_sha256(contract_path)
 
     cfg_small = json.loads(json.dumps(cfg))
     cfg_small["model"]["dynamics_hidden_dims"] = [64, 64]
@@ -746,14 +746,13 @@ def _run_live_gpu(
     resume_graph_verify_max_iters: int = RESUME_GRAPH_VERIFY_MAX_ITERS,
 ) -> int:
     """Live GPU 1,800-iter fair Vanilla DynaMimic-D1 training (strictly fail-closed)."""
-    contract = json.loads(contract_path.read_text(encoding="utf-8"))
+    contract, contract_sha = FC.load_verified_contract(contract_path)
     auth_info = _verify_live_gpu_auth(contract, contract_path, auth_token_path)
     out_dir.mkdir(parents=True, exist_ok=True)
     _touch_heartbeat(out_dir)
     _verify_manifest(STANDALONE_ASSET_MANIFEST)
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
     cfg_sha = compute_sha256(cfg_path)
-    contract_sha = compute_sha256(contract_path)
     caps = contract["budget_caps"]
     max_auto_env_steps = int(contract["env_step_budget_breakdown"]["max_auto_env_steps"])
 
@@ -1285,18 +1284,21 @@ def main() -> int:
     if args.live_gpu and args.inject_gate_fault:
         print("FORBIDDEN_FLAG: --inject-gate-fault is forbidden with --live-gpu", file=sys.stderr)
         return 2
-    if args.dry_run_preflight:
-        print(json.dumps(_run_preflight(args.config, args.contract), indent=2, ensure_ascii=False))
-        return 0
-    if args.cpu_mock_train:
-        print(json.dumps(_run_cpu_mock_train(args.config, args.contract, args.out_dir, inject_gate_fault=args.inject_gate_fault), indent=2, ensure_ascii=False))
-        return 0
     try:
+        if args.dry_run_preflight:
+            print(json.dumps(_run_preflight(args.config, args.contract), indent=2, ensure_ascii=False))
+            return 0
+        if args.cpu_mock_train:
+            print(json.dumps(_run_cpu_mock_train(args.config, args.contract, args.out_dir, inject_gate_fault=args.inject_gate_fault), indent=2, ensure_ascii=False))
+            return 0
         return _run_live_gpu(
             args.config, args.contract, args.auth_token, args.out_dir, args.seed,
             args.resume, args.max_train_wall_s, args.run_post_train_diagnostics,
             prior_ledger_path=args.prior_ledger,
         )
+    except FC.ContractGuardError as exc:
+        print(f"CONTRACT_BLOCKED: {exc}", file=sys.stderr)
+        return 3
     except PermissionError as exc:
         print(f"AUTH_BLOCKED: {exc}", file=sys.stderr)
         return 3

@@ -21,8 +21,10 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 import copy
+from datetime import datetime, timezone
 import fcntl
 import json
+import math
 import os
 from pathlib import Path
 import socket
@@ -47,10 +49,40 @@ FULL_EVAL_PLAN_STEPS = {
 }
 TOTAL_PLANNED_EVAL_ENV_STEPS = sum(FULL_EVAL_PLAN_STEPS.values())  # 187,532
 PHYSICS_SUBSTEPS_PER_ENV_STEP = 4
+DEFAULT_ABNORMAL_RECOVERY_MAX_WALL_S = 360.0
 
 
 def utc_now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def utc_from_epoch(epoch_s: float) -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(float(epoch_s)))
+
+
+def _parse_utc_epoch(value: Any) -> float | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        text = value.strip()
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        dt = datetime.fromisoformat(text)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return float(dt.timestamp())
+    except Exception:
+        return None
+
+
+def _finite_nonneg_float(value: Any, default: float = 0.0) -> tuple[float, bool]:
+    try:
+        out = float(value)
+    except (TypeError, ValueError):
+        return default, False
+    if not math.isfinite(out) or out < 0.0:
+        return default, False
+    return out, True
 
 
 class BudgetCapExceeded(RuntimeError):
@@ -173,25 +205,95 @@ def _default_ledger() -> dict[str, Any]:
     }
 
 
+def _validate_nonneg_int(section: dict[str, Any], key: str, where: str) -> None:
+    value = section.get(key)
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ValueError(f"INVALID_LEDGER_COUNTER: {where}.{key}={value!r}")
+
+
+def _validate_nonneg_wall(section: dict[str, Any], key: str, where: str) -> None:
+    value = section.get(key)
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)) or float(value) < 0.0:
+        raise ValueError(f"INVALID_LEDGER_WALL: {where}.{key}={value!r}")
+    section[key] = float(value)
+
+
 def _ensure_ledger_shape(ledger: dict[str, Any]) -> dict[str, Any]:
+    """Validate ledger shape without ever forgiving corrupted billing counters.
+
+    Backward compatibility is intentionally limited to additive, non-billing fields
+    (e.g. missing created/last metadata or P2 progress timestamps inside an older
+    active record). Missing or malformed sections/counters fail closed instead of
+    being reset to zero, which could otherwise erase already-billed consumption.
+    """
     if not isinstance(ledger, dict) or ledger.get("schema") != LEDGER_SCHEMA:
-        raise ValueError(f"UNSUPPORTED_BUDGET_LEDGER_SCHEMA: {ledger.get('schema') if isinstance(ledger, dict) else type(ledger)!r}")
+        raise ValueError(
+            f"UNSUPPORTED_BUDGET_LEDGER_SCHEMA: "
+            f"{ledger.get('schema') if isinstance(ledger, dict) else type(ledger)!r}"
+        )
     base = _default_ledger()
+    int_counters = {
+        "training": ("gpu_launches", "env_steps_train", "wm_updates", "actor_updates", "critic_mb_steps"),
+        "evaluation": ("gpu_launches", "env_steps_eval", "physics_substeps_eval"),
+    }
     for section in ("training", "evaluation"):
-        if not isinstance(ledger.get(section), dict):
-            ledger[section] = copy.deepcopy(base[section])
-        for key, value in base[section].items():
-            ledger[section].setdefault(key, copy.deepcopy(value))
+        sec = ledger.get(section)
+        if not isinstance(sec, dict):
+            raise ValueError(f"MISSING_OR_INVALID_LEDGER_SECTION: {section}")
+        for key in int_counters[section]:
+            if key not in sec:
+                raise ValueError(f"MISSING_LEDGER_COUNTER: {section}.{key}")
+            _validate_nonneg_int(sec, key, section)
+        if "outer_wall_s" not in sec:
+            raise ValueError(f"MISSING_LEDGER_COUNTER: {section}.outer_wall_s")
+        _validate_nonneg_wall(sec, "outer_wall_s", section)
+        if "active" not in sec:
+            sec["active"] = None
+        elif sec["active"] is not None and not isinstance(sec["active"], dict):
+            raise ValueError(f"INVALID_LEDGER_ACTIVE: {section}.active")
+        if section == "evaluation" and isinstance(sec.get("active"), dict):
+            act = sec["active"]
+            for key in ("charged_steps", "charged_substeps"):
+                if key in act:
+                    _validate_nonneg_int(act, key, "evaluation.active")
+            if "charged_wall_s" in act:
+                _validate_nonneg_wall(act, "charged_wall_s", "evaluation.active")
+            if "max_eval_wall_s" in act:
+                mw = act.get("max_eval_wall_s")
+                if isinstance(mw, bool) or not isinstance(mw, (int, float)) or not math.isfinite(float(mw)) or float(mw) <= 0.0:
+                    raise ValueError(f"INVALID_LEDGER_WALL: evaluation.active.max_eval_wall_s={mw!r}")
+        if "launches" not in sec:
+            sec["launches"] = []
+        elif not isinstance(sec["launches"], list):
+            raise ValueError(f"INVALID_LEDGER_LAUNCHES: {section}.launches")
+        # Non-billing optional metadata may be absent in older compatible ledgers.
+        for key in ("lineage", "last_checkpoint", "last_run_dir"):
+            if key in base[section]:
+                sec.setdefault(key, copy.deepcopy(base[section][key]))
     ledger.setdefault("created_at_utc", utc_now())
     ledger.setdefault("updated_at_utc", utc_now())
-    ledger.setdefault("reconciliation_events", [])
+    if "reconciliation_events" not in ledger:
+        ledger["reconciliation_events"] = []
+    elif not isinstance(ledger["reconciliation_events"], list):
+        raise ValueError("INVALID_LEDGER_RECONCILIATION_EVENTS")
     return ledger
 
 
 def _read_json(path: Path) -> dict[str, Any]:
-    if not path.is_file():
+    if not path.exists():
         return _default_ledger()
-    return _ensure_ledger_shape(json.loads(path.read_text(encoding="utf-8")))
+    if not path.is_file():
+        raise BudgetCapExceeded(f"BUDGET_LEDGER_CORRUPT: {path} is not a regular file")
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise BudgetCapExceeded(
+            f"BUDGET_LEDGER_CORRUPT: {path}: {type(exc).__name__}: {exc}"
+        ) from exc
+    try:
+        return _ensure_ledger_shape(raw)
+    except Exception as exc:
+        raise BudgetCapExceeded(f"BUDGET_LEDGER_CORRUPT: {path}: {exc}") from exc
 
 
 def _write_json_atomic(path: Path, obj: dict[str, Any]) -> None:
@@ -379,7 +481,11 @@ def begin_training_launch(
     with _ledger_lock(path):
         ledger = _read_json(path)
         tr = ledger["training"]
-        _reconcile_active_training_unlocked(ledger, now=now)
+        rec_events = _reconcile_active_training_unlocked(ledger, now=now)
+        if rec_events:
+            # Persist hard-stop conservative billing before any cap check can reject the new launch.
+            ledger["updated_at_utc"] = now
+            _write_json_atomic(path, ledger)
 
         lineage = tr.get("lineage")
         expected_lineage = {"stage": str(stage), "config_sha256": str(cfg_sha256), "seed": 101}
@@ -632,30 +738,132 @@ def finalize_training_launch(
         }
 
 
-def _reconcile_stale_eval_unlocked(ledger: dict[str, Any], *, now: str) -> list[dict[str, Any]]:
+def _settle_abnormal_eval_wall(active: dict[str, Any], *, now_epoch: float) -> dict[str, Any]:
+    """Conservatively settle wall time for an abandoned evaluation launch (P2).
+
+    - Never reduces already-billed wall time and never bills the same time twice.
+    - Uses persisted UTC start/progress epochs to estimate elapsed wall, capped by
+      the launch's max_eval_wall_s.
+    - Clock rollback, missing/unparseable/old-schema timestamps, or invalid values
+      fall back to billing the full max_eval_wall_s (never under-bill).
+    """
+    max_wall, max_wall_ok = _finite_nonneg_float(
+        active.get("max_eval_wall_s", DEFAULT_ABNORMAL_RECOVERY_MAX_WALL_S),
+        DEFAULT_ABNORMAL_RECOVERY_MAX_WALL_S,
+    )
+    if not max_wall_ok or max_wall <= 0.0:
+        max_wall = DEFAULT_ABNORMAL_RECOVERY_MAX_WALL_S
+    already, already_ok = _finite_nonneg_float(active.get("charged_wall_s", 0.0), 0.0)
+    clock_anomaly = not already_ok
+
+    started_epoch_raw = active.get("started_epoch_s")
+    started_epoch = None
+    started_source = None
+    if started_epoch_raw is not None:
+        try:
+            val = float(started_epoch_raw)
+            if math.isfinite(val):
+                started_epoch = val
+                started_source = "started_epoch_s"
+        except (TypeError, ValueError):
+            started_epoch = None
+    if started_epoch is None:
+        parsed = _parse_utc_epoch(active.get("started_at_utc"))
+        if parsed is not None:
+            started_epoch = parsed
+            started_source = "started_at_utc_legacy_iso"
+
+    last_progress_epoch = None
+    if active.get("last_progress_epoch_s") is not None:
+        try:
+            val = float(active.get("last_progress_epoch_s"))
+            if math.isfinite(val) and val >= 0.0:
+                last_progress_epoch = val
+        except (TypeError, ValueError):
+            last_progress_epoch = None
+    if last_progress_epoch is None:
+        last_progress_epoch = _parse_utc_epoch(active.get("last_progress_at_utc"))
+
+    utc_elapsed = None
+    basis = "CONSERVATIVE_FULL_MAX_WALL_FALLBACK"
+    if started_epoch is None:
+        clock_anomaly = True
+        basis = "MISSING_OR_UNPARSEABLE_START_EPOCH_FULL_MAX_WALL_FALLBACK"
+    elif now_epoch + 1e-6 < started_epoch:
+        clock_anomaly = True
+        basis = "CLOCK_ROLLBACK_OR_FUTURE_START_FULL_MAX_WALL_FALLBACK"
+    elif last_progress_epoch is not None and last_progress_epoch + 1e-6 < started_epoch:
+        clock_anomaly = True
+        basis = "INCONSISTENT_PROGRESS_BEFORE_START_FULL_MAX_WALL_FALLBACK"
+    elif last_progress_epoch is not None and now_epoch + 1e-6 < last_progress_epoch:
+        clock_anomaly = True
+        basis = "CLOCK_ROLLBACK_BEFORE_LAST_PROGRESS_FULL_MAX_WALL_FALLBACK"
+    else:
+        utc_elapsed = max(0.0, float(now_epoch) - float(started_epoch))
+        basis = "UTC_START_TO_RECOVERY_CAPPED_BY_MAX_WALL"
+
+    if clock_anomaly:
+        target_total_wall = max_wall
+        utc_elapsed = None
+    else:
+        target_total_wall = min(max_wall, max(already, float(utc_elapsed or 0.0)))
+    # Never re-bill already charged wall time; settlement is capped by max_eval_wall_s.
+    recovered_charge = max(0.0, min(max_wall, target_total_wall) - already)
+    return {
+        "already_charged_wall_s": round(already, 6),
+        "max_eval_wall_s": round(max_wall, 6),
+        "recovered_wall_charge_s": round(recovered_charge, 6),
+        "recovered_total_wall_s": round(already + recovered_charge, 6),
+        "utc_elapsed_s": round(float(utc_elapsed), 6) if utc_elapsed is not None else None,
+        "clock_anomaly": bool(clock_anomaly),
+        "started_epoch_s": started_epoch,
+        "started_epoch_source": started_source,
+        "last_progress_epoch_s": last_progress_epoch,
+        "recovery_epoch_s": round(float(now_epoch), 6),
+        "basis": basis,
+    }
+
+
+def _reconcile_stale_eval_unlocked(ledger: dict[str, Any], *, now: str, now_epoch: float | None = None) -> list[dict[str, Any]]:
     events: list[dict[str, Any]] = []
     ev = ledger["evaluation"]
+    if now_epoch is None:
+        now_epoch = time.time()
     active = ev.get("active")
     while isinstance(active, dict):
         if _active_process_is_live(active):
             raise BudgetCapExceeded(
                 f"ACTIVE_EVALUATION_LAUNCH_RUNNING: launch_id={active.get('launch_id')} pid={active.get('pid')}"
             )
+        settlement = _settle_abnormal_eval_wall(active, now_epoch=float(now_epoch))
+        ev["outer_wall_s"] = round(float(ev["outer_wall_s"]) + float(settlement["recovered_wall_charge_s"]), 6)
         record = copy.deepcopy(active)
         record.update({
             "active": False,
             "status": "ABANDONED_RECONCILED",
             "finalized_at_utc": now,
-            "note": "Progress already charged incrementally before process ended; totals preserved.",
+            "wall_recovery": settlement,
+            "note": "Incremental steps/wall preserved; abnormal-exit wall settled conservatively (P2).",
         })
         ev["launches"].append(record)
         event = {
             "at_utc": now,
-            "kind": "evaluation_stale_launch_reconciled",
+            "kind": "evaluation_abnormal_exit_wall_reconciliation",
             "launch_id": active.get("launch_id"),
+            "role": active.get("role"),
             "out_dir": active.get("out_dir"),
-            "charged_steps": int(active.get("charged_steps", 0)),
-            "charged_wall_s": float(active.get("charged_wall_s", 0.0)),
+            "charged_steps": int(active.get("charged_steps", 0) or 0),
+            "recovered_wall_charge_s": settlement["recovered_wall_charge_s"],
+            "recovered_total_wall_s": settlement["recovered_total_wall_s"],
+            "already_charged_wall_s": settlement["already_charged_wall_s"],
+            "max_eval_wall_s": settlement["max_eval_wall_s"],
+            "utc_elapsed_s": settlement["utc_elapsed_s"],
+            "clock_anomaly": settlement["clock_anomaly"],
+            "started_epoch_s": settlement["started_epoch_s"],
+            "started_epoch_source": settlement["started_epoch_source"],
+            "last_progress_epoch_s": settlement["last_progress_epoch_s"],
+            "recovery_epoch_s": settlement["recovery_epoch_s"],
+            "basis": settlement["basis"],
         }
         ledger["reconciliation_events"].append(event)
         events.append(event)
@@ -674,14 +882,21 @@ def begin_eval_launch(
     max_eval_wall_s: float,
 ) -> dict[str, Any]:
     path = Path(ledger_path)
-    now = utc_now()
     planned = int(planned_steps)
     if planned <= 0:
         raise BudgetCapExceeded(f"INVALID_EVAL_PLANNED_STEPS: {planned_steps}")
     with _ledger_lock(path):
         ledger = _read_json(path)
         ev = ledger["evaluation"]
-        _reconcile_stale_eval_unlocked(ledger, now=now)
+        # Measure recovery time inside the lock so lock wait cannot shorten any
+        # conservative wall settlement for a previously abandoned launch.
+        recovery_epoch = time.time()
+        recovery_now = utc_from_epoch(recovery_epoch)
+        rec_events = _reconcile_stale_eval_unlocked(ledger, now=recovery_now, now_epoch=recovery_epoch)
+        if rec_events:
+            # Persist abnormal-exit settlement before cap checks can reject the new launch.
+            ledger["updated_at_utc"] = recovery_now
+            _write_json_atomic(path, ledger)
         ec = contract["evaluation_budget_caps"]
         max_steps = int(ec["max_eval_env_steps_total"])
         max_substeps = int(ec["max_eval_physics_substeps_total"])
@@ -699,14 +914,19 @@ def begin_eval_launch(
         for name, proposed, cap in checks:
             if proposed > cap + 1e-9:
                 raise BudgetCapExceeded(f"EVAL_BUDGET_CAP_EXCEEDED: {name} proposed={proposed} cap={cap}")
-        launch_id = f"eval-{role}-{int(time.time())}-{uuid4().hex[:8]}"
+        start_epoch = time.time()
+        start_now = utc_from_epoch(start_epoch)
+        launch_id = f"eval-{role}-{int(start_epoch)}-{uuid4().hex[:8]}"
         active = {
             "launch_id": launch_id,
             "kind": "evaluation",
             "role": str(role),
             "pid": os.getpid(),
             "hostname": socket.gethostname(),
-            "started_at_utc": now,
+            "started_at_utc": start_now,
+            "started_epoch_s": float(start_epoch),
+            "last_progress_at_utc": None,
+            "last_progress_epoch_s": None,
             "out_dir": str(Path(out_dir).resolve()),
             "planned_steps": planned,
             "max_eval_wall_s": float(max_eval_wall_s),
@@ -718,7 +938,7 @@ def begin_eval_launch(
         }
         ev["gpu_launches"] = int(ev["gpu_launches"]) + 1
         ev["active"] = active
-        ledger["updated_at_utc"] = now
+        ledger["updated_at_utc"] = start_now
         _write_json_atomic(path, ledger)
         return {
             "launch_id": launch_id,
@@ -756,10 +976,13 @@ def record_eval_progress(
         active["charged_steps"] = int(active.get("charged_steps", 0)) + steps
         active["charged_substeps"] = int(active.get("charged_substeps", 0)) + substeps
         active["charged_wall_s"] = max(float(active.get("charged_wall_s", 0.0)), elapsed)
+        progress_epoch = time.time()
+        active["last_progress_epoch_s"] = float(progress_epoch)
+        active["last_progress_at_utc"] = utc_from_epoch(progress_epoch)
         ev["env_steps_eval"] = int(ev["env_steps_eval"]) + steps
         ev["physics_substeps_eval"] = int(ev["physics_substeps_eval"]) + substeps
         ev["outer_wall_s"] = round(float(ev["outer_wall_s"]) + wall_delta, 6)
-        ledger["updated_at_utc"] = utc_now()
+        ledger["updated_at_utc"] = utc_from_epoch(progress_epoch)
         _write_json_atomic(path, ledger)
         totals = {
             "env_steps_eval": int(ev["env_steps_eval"]),
@@ -779,7 +1002,8 @@ def finalize_eval_launch(
     error: str | None = None,
 ) -> dict[str, Any]:
     path = Path(ledger_path)
-    now = utc_now()
+    now_epoch = time.time()
+    now = utc_from_epoch(now_epoch)
     with _ledger_lock(path):
         ledger = _read_json(path)
         ev = ledger["evaluation"]
@@ -792,6 +1016,9 @@ def finalize_eval_launch(
         wall_delta = max(0.0, elapsed - float(active.get("charged_wall_s", 0.0)))
         ev["outer_wall_s"] = round(float(ev["outer_wall_s"]) + wall_delta, 6)
         record = copy.deepcopy(active)
+        if "last_progress_epoch_s" not in record or record.get("last_progress_epoch_s") is None:
+            record["last_progress_epoch_s"] = float(now_epoch)
+            record["last_progress_at_utc"] = now
         record.update({
             "active": False,
             "status": str(status),

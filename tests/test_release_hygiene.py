@@ -50,6 +50,7 @@ REQUIRED_PATHS = (
     "tests/test_release_hygiene.py",
     "tests/test_training_cpu_regression.py",
     "tests/test_supervisor_remediation_cpu.py",
+    "tests/test_contract_guard_and_wall_recovery_cpu.py",
     "tests/golden_actor_parity.json",
     "tests/golden_runtime_parity.json",
     "scripts/run_mjlab.sh",
@@ -79,6 +80,7 @@ REQUIRED_PATHS = (
     "training/scripts/d1_loco/sm_native_5d_m3e/eval_mjlab_holds.py",
     "training/scripts/d1_loco/sm_native_5d_m3e/eval_physx.py",
     "training/scripts/d1_loco/sm_native_5d_m3e/repro_ledger.py",
+    "training/scripts/d1_loco/sm_native_5d_m3e/frozen_contract.py",
     "training/third_party/dynamimic_official/LICENSE",
     "training/third_party/dynamimic_official/supermimic/src/supermimic/learners/atomic_optimizer.py",
     "training/third_party/dynamimic_official/supermimic/src/supermimic/phys_backend/matrix_ops.py",
@@ -275,6 +277,7 @@ def main() -> int:
         "Single training lineage", "320 N", "HOLD", "19.8", "13.7", "39.6", "7.9",
         "18/26", "16/26", "ERR-M3E3-CPU", "100 °C", "soft deadline", "cleanup reserve",
         "187,532", "195,000", "repro_budget_ledger", "COMPLETE", "retrained",
+        "frozen_contract", "CONTRACT_BLOCKED", "BUDGET_LEDGER_CORRUPT", "started_epoch_s",
     ):
         if token not in train_en:
             raise AssertionError(f"TRAINING.md missing required token: {token}")
@@ -283,6 +286,7 @@ def main() -> int:
         "500", "1100", "16–19", "21–22", "Apache-2.0", "已知局限", "单条训练谱系", "320 N", "HOLD",
         "19.8", "13.7", "39.6", "7.9", "18/26", "16/26", "ERR-M3E3-CPU", "100 °C",
         "软截止", "清理裕度", "187,532", "195,000", "repro_budget_ledger", "COMPLETE", "重训",
+        "frozen_contract", "CONTRACT_BLOCKED", "BUDGET_LEDGER_CORRUPT", "started_epoch_s",
     ):
         if token not in train_zh:
             raise AssertionError(f"TRAINING.zh-CN.md missing required token: {token}")

@@ -19,16 +19,19 @@ from typing import Any, Callable
 
 import torch
 
+from . import frozen_contract as FC
+
 TRAINING_ROOT = Path(__file__).resolve().parents[3]
 REPO_ROOT = TRAINING_ROOT.parent
 CFG_SHA_EXPECTED = "05e98a2c3801ba9aedc5f17ff58ce3dce1ddeffb641cef7cf5c5fc34703dce9d"
+FROZEN_CONTRACT_SHA256 = FC.FROZEN_CONTRACT_SHA256
 PUBLIC_ACTOR_SHA = "cf28b56adeb8a78330e4967d961ed61735c8f5d70209eab9778ecd95c8bac12a"
 REFERENCE_FINAL_CHECKPOINT_SHA = "3acdcc7567eba6108fb913c219f85e8fc3fd66639f8c5d90d6e555c63b220487"
 EXPECTED_STAGE = "M3E3_DYNAMIMIC_COMFIX_WMV1_1800"
 EXPECTED_SEED = 101
 EXPECTED_FINAL_ITER = 1800
 DEFAULT_CFG = TRAINING_ROOT / "configs/d1_loco/sm_native_5d_m3e/m3e3_dynamimic_comfix_wmv1_cfg.json"
-DEFAULT_CONTRACT = TRAINING_ROOT / "configs/d1_loco/sm_native_5d_m3e/m3e3_comfix_wmv1_contract.json"
+DEFAULT_CONTRACT = FC.FROZEN_CONTRACT_PATH
 DEFAULT_DEPLOY_ACTOR = REPO_ROOT / "assets/policy/actor_deploy_weights.pt"
 
 

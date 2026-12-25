@@ -125,7 +125,12 @@ released). Supervisor remediation (R1-R6) adds: E3 final status/cleanup-safe inc
 script soft wall deadlines with cleanup reserve (distinct from external Watchdog hard stop), public
 cumulative budget ledger (plan 187,532 ≤195,000 env steps; 3 launches/360 s), hard-stop conservative
 reconciliation + resume dual-graph revalidation, and explicit frozen-public vs
-COMPLETE-summary-bound retrained provenance modes.
+COMPLETE-summary-bound retrained provenance modes. Follow-up Supervisor P1/P2 reliability fixes add
+`frozen_contract.py` (canonical in-repo contract path + SHA-256 `016608c8…`, fail-closed before
+CUDA/Isaac Lab/physics, rejecting `--contract` overrides, same-content alternate paths, modified
+caps and symlinks) and unified E1/E2/E3 abnormal-exit wall accounting in `repro_ledger.py`
+(persisted UTC start/progress timestamps, conservative capped settlement, no double billing,
+corrupt-ledger fail-closed and legacy-ledger compatibility without under-billing).
 
 ## Packaging verification record
 

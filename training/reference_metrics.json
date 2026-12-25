@@ -654,6 +654,6 @@
     "l3_scope": "Policy-specific L3 FD comparisons are not globally ordered: eps=0.05 track_b1 H1 rg_cos 0.5720->0.7906 and wheel4_cos 0.1286->0.7349 improve, while track_a H1/H4 rg_cos/wheel4_cos are lower; eps=0.005 track_b1 wheel4_cos lower at H1/H4/H8 but higher at H12, rg_cos lower H1/H4 and higher H8/H12, sj_cos lower only H8; track_b2 eps=0.05 H8/H12 sj_cos/wheel4_cos lower and H12 rg_cos lower.",
     "applicability": "DR=0, nominal COM and nominal friction 1.0 only; EE_0.5m is a virtual reference-point metric, not a measured manipulator end-effector; no complex-terrain, manipulator-arm or real-hardware generalization is claimed.",
     "thermal_boundary": "Recorded 100 C event was an emergency protection stop, not a recommended operating temperature; standalone scripts implement soft wall deadlines with cleanup reserve, not external Watchdog hard stop.",
-    "release_status": "main contains the source candidate but v1.1.0 is not formally released (no v1.1.0 tag/Release); v1.0.0 tag/Release unchanged; CPU mock/preflight PASS != real GPU reproduction success; GPU retrain/eval and standalone E3 wrapper GPU parity are NOT_RUN."
+    "release_status": "main contains the source candidate but v1.1.0 is not formally released (no v1.1.0 tag/Release); v1.0.0 tag/Release unchanged; CPU mock/preflight PASS != real GPU reproduction success; GPU retrain/eval and standalone E3 wrapper GPU parity are NOT_RUN; canonical-contract guard and abnormal-exit evaluation wall recovery are CPU fault-injection verified only."
   }
 }
